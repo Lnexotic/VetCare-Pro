@@ -1,0 +1,429 @@
+---
+import DashboardLayout from '../layouts/DashboardLayout.astro';
+---
+
+<DashboardLayout title="Mascotas" activePage="pets">
+  <!-- Header -->
+  <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
+    <div>
+      <h1 class="text-3xl font-bold text-gray-800">
+        <i class="fas fa-paw text-green-600 mr-2"></i>Mascotas
+      </h1>
+      <p id="clientFilter" class="text-sm text-gray-500 mt-1 hidden">
+        Filtrando por: <strong id="clientName" class="text-green-700"></strong>
+        <button id="clearClientFilter" class="ml-2 text-red-500 hover:text-red-700 underline text-xs font-semibold transition">✕ Quitar filtro</button>
+      </p>
+    </div>
+    <button id="addBtn" class="btn btn-primary shadow-lg hover:shadow-xl">
+      <i class="fas fa-plus"></i> Nueva Mascota
+    </button>
+  </div>
+
+  <!-- Search & Filters -->
+  <div class="bg-white rounded-2xl shadow-md p-5 mb-6 border border-gray-100">
+    <div class="flex flex-col sm:flex-row gap-3">
+      <div class="flex-1 relative">
+        <i class="fas fa-search absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"></i>
+        <input type="text" id="searchInput" placeholder="Buscar por nombre, especie o raza..." class="pl-11 w-full rounded-lg border-gray-200 focus:border-green-500 focus:ring-green-500">
+      </div>
+      <select id="speciesFilter" class="w-full sm:w-44 rounded-lg border-gray-200">
+        <option value="">🐾 Todas las especies</option>
+        <option value="Perro">🐶 Perro</option>
+        <option value="Gato">🐱 Gato</option>
+        <option value="Ave">🦜 Ave</option>
+        <option value="Roedor">🐹 Roedor</option>
+        <option value="Reptil">🦎 Reptil</option>
+        <option value="Otro">🐾 Otro</option>
+      </select>
+      <select id="sortSelect" class="w-full sm:w-48 rounded-lg border-gray-200">
+        <option value="created_at-DESC">📅 Más recientes</option>
+        <option value="name-ASC">🔤 Nombre A-Z</option>
+        <option value="name-DESC">🔤 Nombre Z-A</option>
+        <option value="age_years-ASC">📊 Menor edad</option>
+        <option value="age_years-DESC">📊 Mayor edad</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- Cards Grid (instead of table for more professional look) -->
+  <div id="petsGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5 mb-6">
+    <div class="text-center text-gray-400 py-16 col-span-full">
+      <i class="fas fa-spinner fa-spin text-4xl mb-3 block text-gray-300"></i>
+      <p>Cargando mascotas...</p>
+    </div>
+  </div>
+
+  <!-- Pagination -->
+  <div id="pagination" class="flex items-center justify-between bg-white rounded-2xl shadow-md p-4 border border-gray-100 hidden">
+    <p class="text-sm text-gray-500 font-medium" id="pageInfo"></p>
+    <div class="flex gap-1" id="pageButtons"></div>
+  </div>
+
+  <!-- Modal -->
+  <div id="modal" class="fixed inset-0 z-50 hidden items-center justify-center" style="background:rgba(0,0,0,.6);backdrop-filter:blur(6px);">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl mx-4 animate-scale-in overflow-hidden max-h-[92vh] overflow-y-auto">
+      <!-- Modal header -->
+      <div class="bg-gradient-to-r from-emerald-600 via-green-600 to-teal-600 px-6 py-5 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 bg-white bg-opacity-20 rounded-xl flex items-center justify-center">
+            <i class="fas fa-paw text-white text-lg"></i>
+          </div>
+          <h3 class="text-xl font-bold text-white" id="modalTitle">Nueva Mascota</h3>
+        </div>
+        <button id="modalClose" class="w-9 h-9 rounded-lg bg-white bg-opacity-20 hover:bg-opacity-30 flex items-center justify-center text-white transition">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+
+      <form id="petForm" class="p-6">
+        <input type="hidden" id="editId">
+
+        <!-- Section: Info básica -->
+        <div class="mb-6">
+          <h4 class="text-sm font-bold text-gray-400 uppercase tracking-wider mb-3 flex items-center gap-2">
+            <i class="fas fa-info-circle text-green-500"></i> Información Básica
+          </h4>
+          <div class="bg-gray-50 rounded-xl p-4 space-y-4 border border-gray-100">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label for="clientSelect" class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1 block">Dueño (cliente) *</label>
+                <select id="clientSelect" required class="rounded-lg border-gray-200 bg-white"></select>
+              </div>
+              <div>
+                <label for="petName" class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1 block">Nombre *</label>
+                <input type="text" id="petName" required minlength="2" placeholder="Ej: Max, Luna..." class="rounded-lg border-gray-200">
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div>
+                <label for="species" class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1 block">Especie *</label>
+                <select id="species" required class="rounded-lg border-gray-200 bg-white">
+                  <option value="Perro">🐶 Perro</option>
+                  <option value="Gato">🐱 Gato</option>
+                  <option value="Ave">🦜 Ave</option>
+                  <option value="Roedor">🐹 Roedor</option>
+                  <option value="Reptil">🦎 Reptil</option>
+                  <option value="Otro">🐾 Otro</option>
+                </select>
+              </div>
+              <div>
+                <label for="breed" class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1 block">Raza</label>
+                <input type="text" id="breed" placeholder="Ej: Labrador" class="rounded-lg border-gray-200">
+              </div>
+              <div>
+                <label for="sex" class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1 block">Sexo</label>
+                <select id="sex" class="rounded-lg border-gray-200 bg-white">
+                  <option value="Desconocido">❓ Desconocido</option>
+                  <option value="Macho">♂️ Macho</option>
+                  <option value="Hembra">♀️ Hembra</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Section: Edad & Medidas -->
+        <div class="mb-6">
+          <h4 class="text-sm font-bold text-gray-400 uppercase tracking-wider mb-3 flex items-center gap-2">
+            <i class="fas fa-birthday-cake text-purple-500"></i> Edad & Medidas
+          </h4>
+          <div class="bg-gray-50 rounded-xl p-4 space-y-4 border border-gray-100">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label for="birthDate" class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1 block">Fecha de Nacimiento</label>
+                <input type="date" id="birthDate" class="rounded-lg border-gray-200">
+                <p class="text-xs text-emerald-600 mt-1 font-medium">📅 Auto-calcula la edad</p>
+              </div>
+              <div>
+                <label class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1 block">Edad manual</label>
+                <div class="flex gap-2 items-center">
+                  <div class="flex-1">
+                    <div class="relative">
+                      <input type="number" id="ageYears" min="0" max="50" placeholder="0" class="rounded-lg border-gray-200 pr-14">
+                      <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-gray-400 font-semibold">años</span>
+                    </div>
+                  </div>
+                  <div class="flex-1">
+                    <div class="relative">
+                      <input type="number" id="ageMonths" min="0" max="11" placeholder="0" class="rounded-lg border-gray-200 pr-16">
+                      <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-gray-400 font-semibold">meses</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label for="weight" class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1 block">Peso</label>
+                <div class="relative">
+                  <input type="number" id="weight" min="0" max="200" step="0.1" placeholder="0.0" class="rounded-lg border-gray-200 pr-10">
+                  <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-gray-400 font-bold">kg</span>
+                </div>
+              </div>
+              <div>
+                <label for="color" class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1 block">Color</label>
+                <input type="text" id="color" placeholder="Ej: Dorado, Negro" class="rounded-lg border-gray-200">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Section: Notas -->
+        <div class="mb-6">
+          <h4 class="text-sm font-bold text-gray-400 uppercase tracking-wider mb-3 flex items-center gap-2">
+            <i class="fas fa-notes-medical text-red-500"></i> Notas Médicas
+          </h4>
+          <textarea id="petNotes" rows="3" class="w-full resize-none rounded-lg border-gray-200 bg-gray-50" placeholder="Alergias, condiciones médicas, medicamentos..."></textarea>
+        </div>
+
+        <!-- Actions -->
+        <div class="flex gap-3">
+          <button type="submit" class="flex-1 btn btn-primary py-3 text-base font-bold shadow-lg hover:shadow-xl transition-all">
+            <i class="fas fa-save"></i> Guardar Mascota
+          </button>
+          <button type="button" id="cancelBtn" class="btn btn-secondary py-3 px-6">
+            <i class="fas fa-times"></i> Cancelar
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    import { loadPets, createPet, updatePet, deletePet, loadClients, formatAge } from '../lib/storage.js';
+    import { makeSearchable } from '../lib/searchableSelect.js';
+
+    let currentPage = 1;
+    const perPage = 12;
+    let searchTimer = null;
+    let allClients = [];
+    let clientCombo;
+
+    const params = new URLSearchParams(window.location.search);
+    const filterClientId = params.get('clientId');
+
+    function getSpeciesEmoji(s) {
+      return { Perro:'🐶', Gato:'🐱', Ave:'🦜', Roedor:'🐹', Reptil:'🦎', Otro:'🐾' }[s] || '🐾';
+    }
+
+    function getSpeciesColor(s) {
+      return { Perro:'from-amber-400 to-orange-500', Gato:'from-pink-400 to-rose-500', Ave:'from-sky-400 to-blue-500', Roedor:'from-emerald-400 to-green-500', Reptil:'from-lime-500 to-green-600', Otro:'from-violet-400 to-purple-500' }[s] || 'from-gray-400 to-gray-500';
+    }
+
+    function getSexIcon(sex) {
+      if (sex === 'Macho') return '<i class="fas fa-mars text-blue-500"></i>';
+      if (sex === 'Hembra') return '<i class="fas fa-venus text-pink-500"></i>';
+      return '<i class="fas fa-question text-gray-400"></i>';
+    }
+
+    async function init() {
+      const cRes = await loadClients({ limit: 9999 });
+      allClients = cRes.data || [];
+
+      const sel = document.getElementById('clientSelect');
+      sel.innerHTML = '<option value="">— Seleccionar cliente —</option>' +
+        allClients.map(c => `<option value="${c.id}">${c.full_name}</option>`).join('');
+
+      // Make client select searchable
+      clientCombo = makeSearchable(sel);
+
+      if (filterClientId) {
+        const c = allClients.find(x => x.id === filterClientId);
+        if (c) {
+          document.getElementById('clientFilter').classList.remove('hidden');
+          document.getElementById('clientName').textContent = c.full_name;
+        }
+      }
+
+      fetchData();
+    }
+
+    async function fetchData() {
+      const search = document.getElementById('searchInput').value;
+      const [sortBy, order] = document.getElementById('sortSelect').value.split('-');
+      const opts = { search, sortBy, order, page: currentPage, limit: perPage };
+      if (filterClientId) opts.clientId = filterClientId;
+
+      const res = await loadPets(opts);
+      let data = res.data || [];
+
+      const speciesVal = document.getElementById('speciesFilter').value;
+      if (speciesVal) data = data.filter(p => p.species === speciesVal);
+
+      renderCards(data);
+      renderPagination(res);
+    }
+
+    function renderCards(pets) {
+      const grid = document.getElementById('petsGrid');
+      if (!pets.length) {
+        grid.innerHTML = `
+          <div class="text-center text-gray-400 py-16 col-span-full">
+            <i class="fas fa-paw text-5xl mb-3 block text-gray-300"></i>
+            <p class="text-lg font-semibold">No se encontraron mascotas</p>
+            <p class="text-sm mt-1">Intenta cambiar los filtros o agrega una nueva mascota</p>
+          </div>`;
+        return;
+      }
+      grid.innerHTML = pets.map(p => {
+        const owner = allClients.find(c => c.id === p.client_id);
+        const ageStr = formatAge(p.age_years || 0, p.age_months || 0);
+        const grad = getSpeciesColor(p.species);
+        return `
+        <div class="bg-white rounded-2xl shadow-md hover:shadow-xl transition-all duration-300 overflow-hidden border border-gray-100 group">
+          <!-- Card header with gradient -->
+          <div class="bg-gradient-to-r ${grad} p-4 text-white relative">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-3">
+                <div class="w-12 h-12 bg-white bg-opacity-25 rounded-xl flex items-center justify-center text-2xl backdrop-blur-sm">
+                  ${getSpeciesEmoji(p.species)}
+                </div>
+                <div>
+                  <h3 class="text-lg font-bold">${p.name}</h3>
+                  <p class="text-sm opacity-90">${p.species} ${p.breed ? '• ' + p.breed : ''}</p>
+                </div>
+              </div>
+              <div class="text-xl">${getSexIcon(p.sex)}</div>
+            </div>
+          </div>
+          <!-- Card body -->
+          <div class="p-4 space-y-3">
+            <div class="grid grid-cols-2 gap-3">
+              <div class="bg-gray-50 rounded-lg p-2.5 text-center">
+                <p class="text-xs text-gray-400 font-medium mb-0.5">Edad</p>
+                <p class="text-sm font-bold text-gray-700">${ageStr}</p>
+              </div>
+              <div class="bg-gray-50 rounded-lg p-2.5 text-center">
+                <p class="text-xs text-gray-400 font-medium mb-0.5">Peso</p>
+                <p class="text-sm font-bold text-gray-700">${p.weight ? p.weight + ' kg' : '—'}</p>
+              </div>
+            </div>
+            ${p.color ? `<div class="flex items-center gap-2 text-sm text-gray-500"><i class="fas fa-palette w-4 text-gray-400"></i> ${p.color}</div>` : ''}
+            <div class="flex items-center gap-2 text-sm text-gray-500">
+              <i class="fas fa-user w-4 text-gray-400"></i>
+              <span class="truncate">${owner?.full_name || 'Sin dueño'}</span>
+            </div>
+            ${p.birth_date ? `<div class="flex items-center gap-2 text-xs text-gray-400"><i class="fas fa-birthday-cake w-4"></i> Nació: ${p.birth_date}</div>` : ''}
+          </div>
+          <!-- Card actions -->
+          <div class="px-4 pb-4 flex gap-2">
+            <a href="/medical-history?petId=${p.id}" class="flex-1 py-2 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 text-sm font-semibold transition text-center">
+              <i class="fas fa-notes-medical"></i> Historial
+            </a>
+            <button class="edit-btn flex-1 py-2 rounded-lg bg-blue-50 text-blue-600 hover:bg-blue-100 text-sm font-semibold transition" data-id="${p.id}">
+              <i class="fas fa-edit"></i> Editar
+            </button>
+            <button class="delete-btn px-4 py-2 rounded-lg bg-red-50 text-red-500 hover:bg-red-100 text-sm font-semibold transition" data-id="${p.id}" data-name="${p.name}">
+              <i class="fas fa-trash"></i>
+            </button>
+          </div>
+        </div>`;
+      }).join('');
+
+      grid.querySelectorAll('.edit-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const p = pets.find(x => x.id === btn.dataset.id);
+          if (p) openModal(p);
+        });
+      });
+      grid.querySelectorAll('.delete-btn').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          if (!confirm(`¿Eliminar a ${btn.dataset.name}? Esta acción no se puede deshacer.`)) return;
+          const r = await deletePet(btn.dataset.id);
+          if (!r.success) alert('Error: ' + r.message);
+          fetchData();
+        });
+      });
+    }
+
+    function renderPagination(res) {
+      const pg = document.getElementById('pagination');
+      if (!res.totalPages || res.totalPages <= 1) { pg.classList.add('hidden'); return; }
+      pg.classList.remove('hidden');
+      document.getElementById('pageInfo').textContent = `Mostrando ${((res.page-1)*res.limit)+1}–${Math.min(res.page*res.limit, res.total)} de ${res.total} mascotas`;
+      const btns = document.getElementById('pageButtons');
+      let html = `<button class="pg px-3 py-1.5 rounded-lg text-sm font-medium ${res.page<=1?'text-gray-300 cursor-default':'text-gray-600 hover:bg-gray-100 transition'}" data-p="${res.page-1}" ${res.page<=1?'disabled':''}><i class="fas fa-chevron-left"></i></button>`;
+      for (let i = Math.max(1,res.page-2); i <= Math.min(res.totalPages,res.page+2); i++) {
+        html += `<button class="pg px-3.5 py-1.5 rounded-lg text-sm font-bold ${i===res.page?'bg-green-600 text-white shadow-md':'text-gray-600 hover:bg-gray-100'} transition" data-p="${i}">${i}</button>`;
+      }
+      html += `<button class="pg px-3 py-1.5 rounded-lg text-sm font-medium ${res.page>=res.totalPages?'text-gray-300 cursor-default':'text-gray-600 hover:bg-gray-100 transition'}" data-p="${res.page+1}" ${res.page>=res.totalPages?'disabled':''}><i class="fas fa-chevron-right"></i></button>`;
+      btns.innerHTML = html;
+      btns.querySelectorAll('.pg').forEach(b => b.addEventListener('click', () => { if(!b.disabled){ currentPage=parseInt(b.dataset.p); fetchData(); window.scrollTo({top:0,behavior:'smooth'}); }}));
+    }
+
+    // ── Modal ─────────────────────────────────────────────────────────────
+    function openModal(pet = null) {
+      const m = document.getElementById('modal');
+      m.classList.remove('hidden'); m.classList.add('flex');
+      document.getElementById('modalTitle').textContent = pet ? `Editar — ${pet.name}` : 'Nueva Mascota';
+      document.getElementById('editId').value = pet?.id || '';
+      if (clientCombo) clientCombo.setValue(pet?.client_id || filterClientId || '');
+      else document.getElementById('clientSelect').value = pet?.client_id || filterClientId || '';
+      document.getElementById('petName').value = pet?.name || '';
+      document.getElementById('species').value = pet?.species || 'Perro';
+      document.getElementById('breed').value = pet?.breed || '';
+      document.getElementById('sex').value = pet?.sex || 'Desconocido';
+      document.getElementById('birthDate').value = pet?.birth_date || '';
+      document.getElementById('ageYears').value = pet?.age_years ?? '';
+      document.getElementById('ageMonths').value = pet?.age_months ?? '';
+      document.getElementById('weight').value = pet?.weight || '';
+      document.getElementById('color').value = pet?.color || '';
+      document.getElementById('petNotes').value = pet?.notes || '';
+    }
+
+    function closeModal() {
+      document.getElementById('modal').classList.add('hidden');
+      document.getElementById('modal').classList.remove('flex');
+      document.getElementById('petForm').reset();
+    }
+
+    document.getElementById('addBtn').addEventListener('click', () => openModal());
+    document.getElementById('modalClose').addEventListener('click', closeModal);
+    document.getElementById('cancelBtn').addEventListener('click', closeModal);
+    document.getElementById('modal').addEventListener('click', (e) => { if (e.target === e.currentTarget) closeModal(); });
+
+    // Auto-calc age
+    document.getElementById('birthDate').addEventListener('change', () => {
+      const val = document.getElementById('birthDate').value;
+      if (!val) return;
+      const b = new Date(val), n = new Date();
+      let y = n.getFullYear() - b.getFullYear(), m = n.getMonth() - b.getMonth();
+      if (m < 0) { y--; m += 12; }
+      if (n.getDate() < b.getDate()) m--;
+      if (m < 0) { y--; m += 12; }
+      document.getElementById('ageYears').value = Math.max(0, y);
+      document.getElementById('ageMonths').value = Math.max(0, m);
+    });
+
+    document.getElementById('petForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = document.getElementById('editId').value;
+      const data = {
+        clientId:  document.getElementById('clientSelect').value,
+        name:      document.getElementById('petName').value,
+        species:   document.getElementById('species').value,
+        breed:     document.getElementById('breed').value,
+        sex:       document.getElementById('sex').value,
+        birthDate: document.getElementById('birthDate').value || null,
+        ageYears:  parseInt(document.getElementById('ageYears').value) || 0,
+        ageMonths: parseInt(document.getElementById('ageMonths').value) || 0,
+        weight:    parseFloat(document.getElementById('weight').value) || 0,
+        color:     document.getElementById('color').value,
+        notes:     document.getElementById('petNotes').value,
+      };
+      if (!data.clientId) { alert('Selecciona un cliente'); return; }
+      if (id) await updatePet(id, data);
+      else await createPet(data);
+      closeModal();
+      fetchData();
+    });
+
+    // Search / filter / sort
+    document.getElementById('searchInput').addEventListener('input', () => { clearTimeout(searchTimer); searchTimer = setTimeout(() => { currentPage=1; fetchData(); }, 300); });
+    document.getElementById('sortSelect').addEventListener('change', () => { currentPage=1; fetchData(); });
+    document.getElementById('speciesFilter').addEventListener('change', () => { currentPage=1; fetchData(); });
+    document.getElementById('clearClientFilter')?.addEventListener('click', () => { window.location.href = '/pets'; });
+
+    init();
+  </script>
+</DashboardLayout>

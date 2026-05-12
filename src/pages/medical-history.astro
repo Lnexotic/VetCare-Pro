@@ -1,0 +1,401 @@
+---
+import DashboardLayout from '../layouts/DashboardLayout.astro';
+---
+
+<DashboardLayout title="Historial Médico" activePage="pets">
+  <!-- Header -->
+  <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
+    <div>
+      <a href="/pets" class="text-sm text-purple-600 hover:text-purple-800 font-medium mb-1 inline-block"><i class="fas fa-arrow-left mr-1"></i> Volver a Mascotas</a>
+      <h1 class="text-3xl font-bold text-gray-800" id="pageTitle">
+        <i class="fas fa-notes-medical text-red-500 mr-2"></i>Historial Médico
+      </h1>
+      <p id="petInfo" class="text-gray-500 mt-1"></p>
+    </div>
+    <div class="flex gap-2">
+      <button id="addVaccineBtn" class="btn btn-success shadow-md text-sm">
+        <i class="fas fa-syringe"></i> Vacuna
+      </button>
+      <button id="addVisitBtn" class="btn btn-primary shadow-md text-sm">
+        <i class="fas fa-stethoscope"></i> Visita
+      </button>
+    </div>
+  </div>
+
+  <!-- Pet Summary Card -->
+  <div id="petCard" class="bg-white rounded-2xl shadow-md border border-gray-100 p-5 mb-6 hidden">
+    <div class="flex flex-col sm:flex-row items-start sm:items-center gap-4">
+      <div id="petAvatar" class="w-16 h-16 rounded-2xl flex items-center justify-center text-3xl shadow-md flex-shrink-0"></div>
+      <div class="flex-1 min-w-0">
+        <h2 class="text-xl font-bold text-gray-800" id="petName"></h2>
+        <div class="flex flex-wrap gap-x-4 gap-y-1 mt-1 text-sm text-gray-500">
+          <span id="petSpecies"></span>
+          <span id="petBreed"></span>
+          <span id="petAge"></span>
+          <span id="petOwner"></span>
+        </div>
+      </div>
+      <!-- Quick stats -->
+      <div class="flex gap-3">
+        <div class="bg-green-50 border border-green-100 rounded-xl px-4 py-2 text-center">
+          <p class="text-2xl font-bold text-green-600" id="vaccineCount">0</p>
+          <p class="text-xs text-green-500 font-medium">Vacunas</p>
+        </div>
+        <div class="bg-blue-50 border border-blue-100 rounded-xl px-4 py-2 text-center">
+          <p class="text-2xl font-bold text-blue-600" id="visitCount">0</p>
+          <p class="text-xs text-blue-500 font-medium">Visitas</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Upcoming vaccines alert -->
+  <div id="upcomingAlert" class="bg-yellow-50 border border-yellow-200 rounded-2xl p-4 mb-6 hidden">
+    <h3 class="text-sm font-bold text-yellow-800 flex items-center gap-2 mb-2"><i class="fas fa-bell text-yellow-600"></i> Vacunas Próximas</h3>
+    <div id="upcomingList" class="space-y-2"></div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="flex gap-1 bg-gray-100 rounded-xl p-1 mb-6">
+    <button class="tab-btn flex-1 py-2.5 rounded-lg text-sm font-semibold transition active" data-tab="timeline">
+      <i class="fas fa-stream mr-1"></i> Timeline
+    </button>
+    <button class="tab-btn flex-1 py-2.5 rounded-lg text-sm font-semibold transition" data-tab="vaccines">
+      <i class="fas fa-syringe mr-1"></i> Vacunas
+    </button>
+    <button class="tab-btn flex-1 py-2.5 rounded-lg text-sm font-semibold transition" data-tab="visits">
+      <i class="fas fa-stethoscope mr-1"></i> Visitas
+    </button>
+  </div>
+
+  <!-- Content -->
+  <div id="content" class="space-y-4">
+    <div class="text-center text-gray-400 py-16"><i class="fas fa-spinner fa-spin text-4xl mb-3 block text-gray-300"></i><p>Cargando historial...</p></div>
+  </div>
+
+  <!-- Vaccine Modal -->
+  <div id="vaccineModal" class="fixed inset-0 z-50 hidden items-center justify-center" style="background:rgba(0,0,0,.6);backdrop-filter:blur(6px);">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg mx-4 animate-scale-in overflow-hidden">
+      <div class="bg-gradient-to-r from-green-600 to-emerald-600 px-6 py-5 flex items-center justify-between">
+        <div class="flex items-center gap-3"><div class="w-10 h-10 bg-white bg-opacity-20 rounded-xl flex items-center justify-center"><i class="fas fa-syringe text-white"></i></div><h3 class="text-xl font-bold text-white">Registrar Vacuna</h3></div>
+        <button class="close-modal w-9 h-9 rounded-lg bg-white bg-opacity-20 hover:bg-opacity-30 flex items-center justify-center text-white transition"><i class="fas fa-times"></i></button>
+      </div>
+      <form id="vaccineForm" class="p-6">
+        <div class="bg-gray-50 rounded-xl p-4 space-y-4 border border-gray-100 mb-4">
+          <div>
+            <label class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1 block">Nombre de la vacuna *</label>
+            <input type="text" id="vName" required placeholder="Ej: Rabia, Moquillo, Parvovirus..." class="rounded-lg border-gray-200">
+          </div>
+          <div class="grid grid-cols-2 gap-4">
+            <div>
+              <label class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1 block">Fecha de aplicación *</label>
+              <input type="date" id="vDate" required class="rounded-lg border-gray-200">
+            </div>
+            <div>
+              <label class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1 block">Próxima dosis</label>
+              <input type="date" id="vNextDate" class="rounded-lg border-gray-200">
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-4">
+            <div>
+              <label class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1 block">Lote</label>
+              <input type="text" id="vBatch" placeholder="Nº de lote" class="rounded-lg border-gray-200">
+            </div>
+            <div>
+              <label class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1 block">Veterinario</label>
+              <input type="text" id="vVetName" placeholder="Dr. Nombre" class="rounded-lg border-gray-200">
+            </div>
+          </div>
+          <div>
+            <label class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1 block">Notas</label>
+            <textarea id="vNotes" rows="2" class="resize-none rounded-lg border-gray-200" placeholder="Observaciones..."></textarea>
+          </div>
+        </div>
+        <div class="flex gap-3">
+          <button type="submit" class="flex-1 btn btn-success py-3 font-bold shadow-lg"><i class="fas fa-save"></i> Guardar Vacuna</button>
+          <button type="button" class="close-modal btn btn-secondary py-3 px-6">Cancelar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Visit Modal -->
+  <div id="visitModal" class="fixed inset-0 z-50 hidden items-center justify-center" style="background:rgba(0,0,0,.6);backdrop-filter:blur(6px);">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg mx-4 animate-scale-in overflow-hidden max-h-[92vh] overflow-y-auto">
+      <div class="bg-gradient-to-r from-blue-600 to-indigo-600 px-6 py-5 flex items-center justify-between sticky top-0 z-10">
+        <div class="flex items-center gap-3"><div class="w-10 h-10 bg-white bg-opacity-20 rounded-xl flex items-center justify-center"><i class="fas fa-stethoscope text-white"></i></div><h3 class="text-xl font-bold text-white">Registrar Visita</h3></div>
+        <button class="close-modal w-9 h-9 rounded-lg bg-white bg-opacity-20 hover:bg-opacity-30 flex items-center justify-center text-white transition"><i class="fas fa-times"></i></button>
+      </div>
+      <form id="visitForm" class="p-6">
+        <div class="bg-gray-50 rounded-xl p-4 space-y-4 border border-gray-100 mb-4">
+          <div class="grid grid-cols-2 gap-4">
+            <div>
+              <label class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1 block">Fecha *</label>
+              <input type="date" id="viDate" required class="rounded-lg border-gray-200">
+            </div>
+            <div>
+              <label class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1 block">Veterinario</label>
+              <input type="text" id="viVetName" placeholder="Dr. Nombre" class="rounded-lg border-gray-200">
+            </div>
+          </div>
+          <div>
+            <label class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1 block">Motivo de la visita *</label>
+            <input type="text" id="viReason" required placeholder="Consulta general, emergencia, control..." class="rounded-lg border-gray-200">
+          </div>
+          <div class="grid grid-cols-2 gap-4">
+            <div>
+              <label class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1 block">Diagnóstico</label>
+              <input type="text" id="viDiagnosis" placeholder="Diagnóstico" class="rounded-lg border-gray-200">
+            </div>
+            <div>
+              <label class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1 block">Tratamiento</label>
+              <input type="text" id="viTreatment" placeholder="Medicamentos, procedimientos..." class="rounded-lg border-gray-200">
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-4">
+            <div>
+              <label class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1 block">Costo</label>
+              <div class="relative">
+                <span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 font-bold text-sm">$</span>
+                <input type="number" id="viCost" min="0" step="0.01" placeholder="0.00" class="pl-7 rounded-lg border-gray-200">
+              </div>
+            </div>
+            <div></div>
+          </div>
+          <div>
+            <label class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1 block">Notas</label>
+            <textarea id="viNotes" rows="2" class="resize-none rounded-lg border-gray-200" placeholder="Observaciones adicionales..."></textarea>
+          </div>
+        </div>
+        <div class="flex gap-3">
+          <button type="submit" class="flex-1 btn btn-primary py-3 font-bold shadow-lg"><i class="fas fa-save"></i> Guardar Visita</button>
+          <button type="button" class="close-modal btn btn-secondary py-3 px-6">Cancelar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <style>
+    .tab-btn { background: transparent; color: #6b7280; }
+    .tab-btn.active { background: white; color: #7c3aed; box-shadow: 0 1px 3px rgba(0,0,0,.1); }
+    .tab-btn:hover:not(.active) { color: #374151; }
+    .timeline-dot { width: 12px; height: 12px; border-radius: 50%; border: 2px solid white; box-shadow: 0 0 0 2px currentColor; }
+  </style>
+
+  <script>
+    import { loadPets, loadClients, formatAge } from '../lib/storage.js';
+
+    const params = new URLSearchParams(window.location.search);
+    const petId = params.get('petId');
+    if (!petId) { window.location.href = '/pets'; }
+
+    let currentTab = 'timeline';
+    let petData = null;
+
+    // ── API helpers ──
+    async function fetchTimeline() {
+      const r = await fetch(`/api/medical-history/${petId}`); return r.json();
+    }
+    async function fetchVaccines() {
+      const r = await fetch(`/api/medical-history/${petId}?type=vaccines`); return r.json();
+    }
+    async function fetchVisits() {
+      const r = await fetch(`/api/medical-history/${petId}?type=visits`); return r.json();
+    }
+    async function fetchUpcoming() {
+      const r = await fetch(`/api/medical-history/${petId}?type=upcoming`); return r.json();
+    }
+    async function addRecord(data) {
+      const r = await fetch(`/api/medical-history/${petId}`, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(data) });
+      return r.json();
+    }
+    async function deleteRecord(recordId, type) {
+      const r = await fetch(`/api/medical-history/${petId}?recordId=${recordId}&type=${type}`, { method:'DELETE' });
+      return r.json();
+    }
+
+    // ── Init ──
+    async function init() {
+      const [petsRes, clientsRes] = await Promise.all([loadPets({ limit:9999 }), loadClients({ limit:9999 })]);
+      const pets = petsRes.data || [];
+      const clients = clientsRes.data || [];
+      petData = pets.find(p => p.id === petId);
+      if (!petData) { document.getElementById('content').innerHTML = '<div class="text-center py-16 text-gray-400"><i class="fas fa-exclamation-triangle text-5xl mb-3 block"></i><p class="text-lg">Mascota no encontrada</p></div>'; return; }
+
+      const owner = clients.find(c => c.id === petData.client_id);
+      const speciesEmojis = { Perro:'🐶', Gato:'🐱', Ave:'🦜', Roedor:'🐹', Reptil:'🦎' };
+      const speciesColors = { Perro:'bg-gradient-to-br from-amber-400 to-orange-500', Gato:'bg-gradient-to-br from-pink-400 to-rose-500', Ave:'bg-gradient-to-br from-sky-400 to-blue-500', Roedor:'bg-gradient-to-br from-emerald-400 to-green-500', Reptil:'bg-gradient-to-br from-lime-500 to-green-600' };
+
+      document.getElementById('petCard').classList.remove('hidden');
+      document.getElementById('petAvatar').className = `w-16 h-16 rounded-2xl flex items-center justify-center text-3xl shadow-md flex-shrink-0 ${speciesColors[petData.species] || 'bg-gradient-to-br from-gray-400 to-gray-500'}`;
+      document.getElementById('petAvatar').textContent = speciesEmojis[petData.species] || '🐾';
+      document.getElementById('petName').textContent = petData.name;
+      document.getElementById('petSpecies').innerHTML = `<i class="fas fa-tag mr-1"></i>${petData.species}`;
+      document.getElementById('petBreed').innerHTML = petData.breed ? `<i class="fas fa-dna mr-1"></i>${petData.breed}` : '';
+      document.getElementById('petAge').innerHTML = `<i class="fas fa-birthday-cake mr-1"></i>${formatAge(petData.age_years||0, petData.age_months||0)}`;
+      document.getElementById('petOwner').innerHTML = `<i class="fas fa-user mr-1"></i>${owner?.full_name || 'Sin dueño'}`;
+      document.getElementById('pageTitle').innerHTML = `<i class="fas fa-notes-medical text-red-500 mr-2"></i>Historial — ${petData.name}`;
+
+      await loadData();
+      loadUpcoming();
+    }
+
+    async function loadData() {
+      let data;
+      if (currentTab === 'timeline') data = await fetchTimeline();
+      else if (currentTab === 'vaccines') data = await fetchVaccines();
+      else data = await fetchVisits();
+
+      const vaccines = currentTab === 'vaccines' ? data : (currentTab === 'timeline' ? data.filter(d=>d.type==='vaccine') : []);
+      const visits = currentTab === 'visits' ? data : (currentTab === 'timeline' ? data.filter(d=>d.type==='visit') : []);
+      document.getElementById('vaccineCount').textContent = currentTab === 'timeline' ? vaccines.length : (currentTab === 'vaccines' ? data.length : document.getElementById('vaccineCount').textContent);
+      document.getElementById('visitCount').textContent = currentTab === 'timeline' ? visits.length : (currentTab === 'visits' ? data.length : document.getElementById('visitCount').textContent);
+
+      if (currentTab === 'timeline') renderTimeline(data);
+      else if (currentTab === 'vaccines') renderVaccines(data);
+      else renderVisits(data);
+    }
+
+    async function loadUpcoming() {
+      const upcoming = await fetchUpcoming();
+      const alert = document.getElementById('upcomingAlert');
+      if (!upcoming.length) { alert.classList.add('hidden'); return; }
+      alert.classList.remove('hidden');
+      document.getElementById('upcomingList').innerHTML = upcoming.map(v => `
+        <div class="flex items-center gap-3 bg-yellow-100 rounded-lg p-3">
+          <i class="fas fa-syringe text-yellow-600"></i>
+          <div class="flex-1"><span class="font-semibold text-yellow-800">${v.name}</span><span class="text-sm text-yellow-600 ml-2">— Próxima: ${v.next_date}</span></div>
+        </div>`).join('');
+    }
+
+    // ── Renderers ──
+    function renderTimeline(items) {
+      const c = document.getElementById('content');
+      if (!items.length) { c.innerHTML = emptyState('No hay registros médicos aún'); return; }
+      c.innerHTML = `<div class="relative pl-8 space-y-6 before:content-[''] before:absolute before:left-[15px] before:top-2 before:bottom-2 before:w-0.5 before:bg-gray-200">${items.map(item => {
+        const isVax = item.type === 'vaccine';
+        const color = isVax ? 'text-green-500' : 'text-blue-500';
+        const bg = isVax ? 'bg-green-50 border-green-100' : 'bg-blue-50 border-blue-100';
+        const icon = isVax ? 'fa-syringe' : 'fa-stethoscope';
+        return `
+        <div class="relative">
+          <div class="absolute -left-8 top-1 w-8 flex justify-center"><div class="timeline-dot ${color}"></div></div>
+          <div class="bg-white rounded-xl shadow-sm border border-gray-100 hover:shadow-md transition overflow-hidden">
+            <div class="flex items-center gap-3 px-4 py-3 ${bg} border-b">
+              <i class="fas ${icon} ${color}"></i>
+              <span class="font-bold text-gray-800">${isVax ? item.name : item.reason}</span>
+              <span class="ml-auto text-xs font-semibold ${color} px-2 py-0.5 rounded-full ${bg}">${isVax ? 'Vacuna' : 'Visita'}</span>
+            </div>
+            <div class="px-4 py-3 text-sm space-y-1.5">
+              <div class="flex items-center gap-2 text-gray-500"><i class="fas fa-calendar-day w-4 text-gray-400"></i> ${item.date}</div>
+              ${item.vet_name ? `<div class="flex items-center gap-2 text-gray-500"><i class="fas fa-user-md w-4 text-gray-400"></i> ${item.vet_name}</div>` : ''}
+              ${item.diagnosis ? `<div class="flex items-center gap-2 text-gray-500"><i class="fas fa-search w-4 text-gray-400"></i> ${item.diagnosis}</div>` : ''}
+              ${item.treatment ? `<div class="flex items-center gap-2 text-gray-500"><i class="fas fa-pills w-4 text-gray-400"></i> ${item.treatment}</div>` : ''}
+              ${item.cost ? `<div class="flex items-center gap-2 text-emerald-600 font-semibold"><i class="fas fa-dollar-sign w-4"></i> ${Number(item.cost).toFixed(2)}</div>` : ''}
+              ${isVax && item.next_date ? `<div class="flex items-center gap-2 text-yellow-600"><i class="fas fa-bell w-4"></i> Próxima: ${item.next_date}</div>` : ''}
+              ${item.notes ? `<div class="text-gray-400 text-xs mt-1 italic">${item.notes}</div>` : ''}
+            </div>
+            <div class="px-4 pb-3">
+              <button class="del-btn text-xs text-red-400 hover:text-red-600 transition" data-id="${item.id}" data-type="${item.type}"><i class="fas fa-trash mr-1"></i>Eliminar</button>
+            </div>
+          </div>
+        </div>`;
+      }).join('')}</div>`;
+      attachDeleteHandlers();
+    }
+
+    function renderVaccines(items) {
+      const c = document.getElementById('content');
+      if (!items.length) { c.innerHTML = emptyState('No hay vacunas registradas'); return; }
+      c.innerHTML = `<div class="grid grid-cols-1 md:grid-cols-2 gap-4">${items.map(v => `
+        <div class="bg-white rounded-xl shadow-sm border border-gray-100 hover:shadow-md transition overflow-hidden">
+          <div class="bg-green-50 border-b border-green-100 px-4 py-3 flex items-center gap-2">
+            <i class="fas fa-syringe text-green-500"></i>
+            <span class="font-bold text-gray-800 flex-1">${v.name}</span>
+            ${v.next_date ? `<span class="text-xs bg-yellow-100 text-yellow-700 px-2 py-0.5 rounded-full"><i class="fas fa-bell mr-1"></i>${v.next_date}</span>` : ''}
+          </div>
+          <div class="p-4 text-sm space-y-1.5">
+            <div class="flex items-center gap-2 text-gray-500"><i class="fas fa-calendar-day w-4 text-gray-400"></i> ${v.date}</div>
+            ${v.batch ? `<div class="flex items-center gap-2 text-gray-500"><i class="fas fa-barcode w-4 text-gray-400"></i> Lote: ${v.batch}</div>` : ''}
+            ${v.vet_name ? `<div class="flex items-center gap-2 text-gray-500"><i class="fas fa-user-md w-4 text-gray-400"></i> ${v.vet_name}</div>` : ''}
+            ${v.notes ? `<div class="text-gray-400 text-xs mt-1 italic">${v.notes}</div>` : ''}
+          </div>
+          <div class="px-4 pb-3"><button class="del-btn text-xs text-red-400 hover:text-red-600" data-id="${v.id}" data-type="vaccine"><i class="fas fa-trash mr-1"></i>Eliminar</button></div>
+        </div>`).join('')}</div>`;
+      attachDeleteHandlers();
+    }
+
+    function renderVisits(items) {
+      const c = document.getElementById('content');
+      if (!items.length) { c.innerHTML = emptyState('No hay visitas registradas'); return; }
+      c.innerHTML = `<div class="space-y-4">${items.map(v => `
+        <div class="bg-white rounded-xl shadow-sm border border-gray-100 hover:shadow-md transition overflow-hidden">
+          <div class="flex flex-col sm:flex-row">
+            <div class="sm:w-28 bg-blue-50 p-4 flex sm:flex-col items-center justify-center border-b sm:border-b-0 sm:border-r border-blue-100 gap-2 sm:gap-0">
+              <p class="text-lg font-bold text-blue-600">${v.date ? new Date(v.date+'T12:00').toLocaleDateString('es-ES',{day:'2-digit',month:'short'}) : '—'}</p>
+              <p class="text-xs text-blue-400">${v.date ? new Date(v.date+'T12:00').getFullYear() : ''}</p>
+            </div>
+            <div class="flex-1 p-4 text-sm space-y-1.5">
+              <div class="font-bold text-gray-800 text-base">${v.reason}</div>
+              ${v.vet_name ? `<div class="flex items-center gap-2 text-gray-500"><i class="fas fa-user-md w-4 text-gray-400"></i> ${v.vet_name}</div>` : ''}
+              ${v.diagnosis ? `<span class="inline-block bg-blue-50 text-blue-600 text-xs px-2 py-0.5 rounded-lg mr-1"><i class="fas fa-search mr-1"></i>${v.diagnosis}</span>` : ''}
+              ${v.treatment ? `<span class="inline-block bg-green-50 text-green-600 text-xs px-2 py-0.5 rounded-lg"><i class="fas fa-pills mr-1"></i>${v.treatment}</span>` : ''}
+              ${v.cost ? `<div class="text-emerald-600 font-semibold mt-1"><i class="fas fa-dollar-sign text-xs"></i> ${Number(v.cost).toFixed(2)}</div>` : ''}
+              ${v.notes ? `<div class="text-gray-400 text-xs mt-1 italic">${v.notes}</div>` : ''}
+              <button class="del-btn text-xs text-red-400 hover:text-red-600 mt-2" data-id="${v.id}" data-type="visit"><i class="fas fa-trash mr-1"></i>Eliminar</button>
+            </div>
+          </div>
+        </div>`).join('')}</div>`;
+      attachDeleteHandlers();
+    }
+
+    function emptyState(msg) {
+      return `<div class="text-center text-gray-400 py-16"><i class="fas fa-folder-open text-5xl mb-3 block text-gray-300"></i><p class="text-lg font-semibold">${msg}</p><p class="text-sm mt-1">Agrega registros con los botones de arriba</p></div>`;
+    }
+
+    function attachDeleteHandlers() {
+      document.querySelectorAll('.del-btn').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          if (!confirm('¿Eliminar este registro?')) return;
+          await deleteRecord(btn.dataset.id, btn.dataset.type);
+          loadData();
+          loadUpcoming();
+        });
+      });
+    }
+
+    // ── Tabs ──
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentTab = btn.dataset.tab;
+        loadData();
+      });
+    });
+
+    // ── Modals ──
+    function openModal(id) { const m = document.getElementById(id); m.classList.remove('hidden'); m.classList.add('flex'); }
+    function closeAllModals() { ['vaccineModal','visitModal'].forEach(id => { document.getElementById(id).classList.add('hidden'); document.getElementById(id).classList.remove('flex'); }); }
+
+    document.getElementById('addVaccineBtn').addEventListener('click', () => { document.getElementById('vDate').value = new Date().toISOString().split('T')[0]; openModal('vaccineModal'); });
+    document.getElementById('addVisitBtn').addEventListener('click', () => { document.getElementById('viDate').value = new Date().toISOString().split('T')[0]; openModal('visitModal'); });
+
+    document.querySelectorAll('.close-modal').forEach(btn => btn.addEventListener('click', closeAllModals));
+    ['vaccineModal','visitModal'].forEach(id => document.getElementById(id).addEventListener('click', (e) => { if (e.target === e.currentTarget) closeAllModals(); }));
+
+    document.getElementById('vaccineForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      await addRecord({ type:'vaccine', name: document.getElementById('vName').value, date: document.getElementById('vDate').value, nextDate: document.getElementById('vNextDate').value || null, batch: document.getElementById('vBatch').value, vetName: document.getElementById('vVetName').value, notes: document.getElementById('vNotes').value });
+      closeAllModals(); document.getElementById('vaccineForm').reset(); loadData(); loadUpcoming();
+    });
+
+    document.getElementById('visitForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      await addRecord({ type:'visit', date: document.getElementById('viDate').value, reason: document.getElementById('viReason').value, diagnosis: document.getElementById('viDiagnosis').value, treatment: document.getElementById('viTreatment').value, vetName: document.getElementById('viVetName').value, cost: parseFloat(document.getElementById('viCost').value) || 0, notes: document.getElementById('viNotes').value });
+      closeAllModals(); document.getElementById('visitForm').reset(); loadData();
+    });
+
+    init();
+  </script>
+</DashboardLayout>

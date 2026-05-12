@@ -1,0 +1,80 @@
+---
+// FilterSection.astro - Sección de filtros y búsqueda
+---
+
+<section class="card p-6 rounded-xl shadow-lg mb-6 hidden" id="filterSection" role="region" aria-label="Filtros y búsqueda">
+  <h2 class="text-2xl font-bold mb-4 flex items-center gap-2">
+    <i class="fas fa-filter text-blue-600 dark:text-blue-400" aria-hidden="true"></i>
+    Filtrar y Buscar
+  </h2>
+  
+  <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+    <div>
+      <label for="searchInput">
+        <i class="fas fa-search mr-2" aria-hidden="true"></i>Buscar
+      </label>
+      <input 
+        type="text" 
+        id="searchInput" 
+        placeholder="Nombre, raza..." 
+        aria-label="Buscar mascotas">
+    </div>
+    
+    <div>
+      <label for="filterTipo">
+        <i class="fas fa-tags mr-2" aria-hidden="true"></i>Tipo
+      </label>
+      <select id="filterTipo" aria-label="Filtrar por tipo">
+        <option value="">Todos</option>
+        <option value="Perro">🐶 Perro</option>
+        <option value="Gato">🐱 Gato</option>
+        <option value="Ave">🦜 Ave</option>
+        <option value="Roedor">🐹 Roedor</option>
+        <option value="Reptil">🦎 Reptil</option>
+        <option value="Otro">🐾 Otro</option>
+      </select>
+    </div>
+    
+    <div>
+      <label for="filterEstado">
+        <i class="fas fa-heartbeat mr-2" aria-hidden="true"></i>Estado
+      </label>
+      <select id="filterEstado" aria-label="Filtrar por estado">
+        <option value="">Todos</option>
+        <option value="activo">✅ Activo</option>
+        <option value="inactivo">❌ Inactivo</option>
+      </select>
+    </div>
+    
+    <div>
+      <label for="filterEdad">
+        <i class="fas fa-calendar-alt mr-2" aria-hidden="true"></i>Edad máxima
+      </label>
+      <input 
+        type="number" 
+        id="filterEdad" 
+        placeholder="Ej: 10" 
+        min="0" 
+        max="30"
+        aria-label="Filtrar por edad máxima">
+    </div>
+  </div>
+  
+  <div class="mt-4 flex gap-2 flex-wrap items-center">
+    <button id="applyFiltersBtn" class="btn btn-primary">
+      <i class="fas fa-search" aria-hidden="true"></i> Aplicar Filtros
+    </button>
+    <button id="clearFiltersBtn" class="btn btn-secondary">
+      <i class="fas fa-times" aria-hidden="true"></i> Limpiar
+    </button>
+    <button id="exportBtn" class="ml-auto btn" style="background: var(--gradient-success); color: white;">
+      <i class="fas fa-download" aria-hidden="true"></i> Exportar JSON
+    </button>
+    <label class="btn" style="background: var(--gradient-warning); color: white; cursor: pointer;">
+      <i class="fas fa-upload" aria-hidden="true"></i> Importar JSON
+      <input type="file" id="importFile" accept=".json" class="hidden">
+    </label>
+  </div>
+  
+  <div id="searchStats" class="mt-4 text-sm" aria-live="polite"></div>
+</section>

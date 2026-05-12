@@ -1,0 +1,227 @@
+---
+import DashboardLayout from '../layouts/DashboardLayout.astro';
+---
+
+<DashboardLayout title="Clientes" activePage="clients">
+  <!-- Header -->
+  <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
+    <h1 class="text-3xl font-bold text-gray-800">
+      <i class="fas fa-users text-blue-600 mr-2"></i>Clientes
+    </h1>
+    <button id="addBtn" class="btn btn-primary shadow-lg hover:shadow-xl">
+      <i class="fas fa-plus"></i> Nuevo Cliente
+    </button>
+  </div>
+
+  <!-- Search & Filters -->
+  <div class="bg-white rounded-2xl shadow-md p-5 mb-6 border border-gray-100">
+    <div class="flex flex-col sm:flex-row gap-3">
+      <div class="flex-1 relative">
+        <i class="fas fa-search absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"></i>
+        <input type="text" id="searchInput" placeholder="Buscar por nombre, email o teléfono..." class="pl-11 w-full rounded-lg border-gray-200">
+      </div>
+      <select id="sortSelect" class="w-full sm:w-52 rounded-lg border-gray-200">
+        <option value="created_at-DESC">📅 Más recientes</option>
+        <option value="created_at-ASC">📅 Más antiguos</option>
+        <option value="full_name-ASC">🔤 Nombre A-Z</option>
+        <option value="full_name-DESC">🔤 Nombre Z-A</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- Cards Grid -->
+  <div id="clientsGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5 mb-6">
+    <div class="text-center text-gray-400 py-16 col-span-full">
+      <i class="fas fa-spinner fa-spin text-4xl mb-3 block text-gray-300"></i>
+      <p>Cargando clientes...</p>
+    </div>
+  </div>
+
+  <!-- Pagination -->
+  <div id="pagination" class="flex items-center justify-between bg-white rounded-2xl shadow-md p-4 border border-gray-100 hidden">
+    <p class="text-sm text-gray-500 font-medium" id="pageInfo"></p>
+    <div class="flex gap-1" id="pageButtons"></div>
+  </div>
+
+  <!-- Modal -->
+  <div id="modal" class="fixed inset-0 z-50 hidden items-center justify-center" style="background:rgba(0,0,0,.6);backdrop-filter:blur(6px);">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg mx-4 animate-scale-in overflow-hidden">
+      <div class="bg-gradient-to-r from-blue-600 via-indigo-600 to-violet-600 px-6 py-5 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 bg-white bg-opacity-20 rounded-xl flex items-center justify-center">
+            <i class="fas fa-user-plus text-white text-lg"></i>
+          </div>
+          <h3 class="text-xl font-bold text-white" id="modalTitle">Nuevo Cliente</h3>
+        </div>
+        <button id="modalClose" class="w-9 h-9 rounded-lg bg-white bg-opacity-20 hover:bg-opacity-30 flex items-center justify-center text-white transition">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+      <form id="clientForm" class="p-6">
+        <input type="hidden" id="editId">
+        <div class="mb-5">
+          <h4 class="text-sm font-bold text-gray-400 uppercase tracking-wider mb-3 flex items-center gap-2">
+            <i class="fas fa-id-card text-blue-500"></i> Datos Personales
+          </h4>
+          <div class="bg-gray-50 rounded-xl p-4 space-y-4 border border-gray-100">
+            <div>
+              <label for="fullName" class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1 block">Nombre completo *</label>
+              <input type="text" id="fullName" required minlength="3" placeholder="Nombre del cliente" class="rounded-lg border-gray-200">
+            </div>
+            <div>
+              <label for="email" class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1 block">Email *</label>
+              <input type="email" id="email" required placeholder="correo@ejemplo.com" class="rounded-lg border-gray-200">
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label for="phone" class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1 block">Teléfono</label>
+                <input type="text" id="phone" placeholder="+52 55 1234 5678" class="rounded-lg border-gray-200">
+              </div>
+              <div>
+                <label for="address" class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1 block">Dirección</label>
+                <input type="text" id="address" placeholder="Calle, Colonia, Ciudad" class="rounded-lg border-gray-200">
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="mb-5">
+          <label for="notes" class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1 block"><i class="fas fa-sticky-note text-yellow-500 mr-1"></i> Notas</label>
+          <textarea id="notes" rows="2" class="resize-none rounded-lg border-gray-200 bg-gray-50" placeholder="Observaciones..."></textarea>
+        </div>
+        <div class="flex gap-3">
+          <button type="submit" class="flex-1 btn btn-primary py-3 text-base font-bold shadow-lg"><i class="fas fa-save"></i> Guardar</button>
+          <button type="button" id="cancelBtn" class="btn btn-secondary py-3 px-6"><i class="fas fa-times"></i> Cancelar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    import { loadClients, createClient, updateClient, deleteClient } from '../lib/storage.js';
+
+    let currentPage = 1;
+    const perPage = 12;
+    let searchTimer = null;
+
+    async function fetchData() {
+      const search = document.getElementById('searchInput').value;
+      const [sortBy, order] = document.getElementById('sortSelect').value.split('-');
+      const res = await loadClients({ search, sortBy, order, page: currentPage, limit: perPage });
+      renderCards(res.data || []);
+      renderPagination(res);
+    }
+
+    function getInitials(name) {
+      return name.split(' ').map(w => w[0]).join('').substring(0, 2).toUpperCase();
+    }
+
+    const avatarColors = ['from-blue-500 to-blue-600','from-purple-500 to-purple-600','from-green-500 to-green-600','from-rose-500 to-rose-600','from-amber-500 to-amber-600','from-teal-500 to-teal-600','from-indigo-500 to-indigo-600','from-cyan-500 to-cyan-600'];
+    function getAvatarColor(id) { let h = 0; for (let i = 0; i < id.length; i++) h = id.charCodeAt(i) + ((h << 5) - h); return avatarColors[Math.abs(h) % avatarColors.length]; }
+
+    function renderCards(clients) {
+      const grid = document.getElementById('clientsGrid');
+      if (!clients.length) {
+        grid.innerHTML = `<div class="text-center text-gray-400 py-16 col-span-full"><i class="fas fa-inbox text-5xl mb-3 block text-gray-300"></i><p class="text-lg font-semibold">No se encontraron clientes</p></div>`;
+        return;
+      }
+      grid.innerHTML = clients.map(c => `
+        <div class="bg-white rounded-2xl shadow-md hover:shadow-xl transition-all duration-300 overflow-hidden border border-gray-100 group">
+          <div class="p-5">
+            <div class="flex items-center gap-4 mb-4">
+              <div class="w-14 h-14 bg-gradient-to-br ${getAvatarColor(c.id)} rounded-2xl flex items-center justify-center text-white text-lg font-bold shadow-md flex-shrink-0">
+                ${getInitials(c.full_name)}
+              </div>
+              <div class="min-w-0 flex-1">
+                <h3 class="text-base font-bold text-gray-800 truncate">${c.full_name}</h3>
+                <p class="text-sm text-gray-500 truncate">${c.email}</p>
+              </div>
+            </div>
+            <div class="space-y-2 mb-4">
+              ${c.phone ? `<div class="flex items-center gap-2.5 text-sm text-gray-500"><i class="fas fa-phone w-4 text-gray-400 text-xs"></i> ${c.phone}</div>` : ''}
+              ${c.address ? `<div class="flex items-center gap-2.5 text-sm text-gray-500 truncate"><i class="fas fa-map-marker-alt w-4 text-gray-400 text-xs"></i> ${c.address}</div>` : ''}
+            </div>
+          </div>
+          <div class="px-5 pb-4 flex gap-2">
+            <a href="/pets?clientId=${c.id}" class="flex-1 py-2 rounded-lg bg-green-50 text-green-600 hover:bg-green-100 text-sm font-semibold transition text-center"><i class="fas fa-paw mr-1"></i> Mascotas</a>
+            <button class="edit-btn px-4 py-2 rounded-lg bg-blue-50 text-blue-600 hover:bg-blue-100 text-sm font-semibold transition" data-id="${c.id}"><i class="fas fa-edit"></i></button>
+            <button class="delete-btn px-4 py-2 rounded-lg bg-red-50 text-red-500 hover:bg-red-100 text-sm font-semibold transition" data-id="${c.id}" data-name="${c.full_name}"><i class="fas fa-trash"></i></button>
+          </div>
+        </div>
+      `).join('');
+
+      grid.querySelectorAll('.edit-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const c = clients.find(x => x.id === btn.dataset.id);
+          if (c) openModal(c);
+        });
+      });
+      grid.querySelectorAll('.delete-btn').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          if (!confirm(`¿Eliminar a ${btn.dataset.name}?`)) return;
+          const r = await deleteClient(btn.dataset.id);
+          if (!r.success) alert('Error: ' + r.message);
+          fetchData();
+        });
+      });
+    }
+
+    function renderPagination(res) {
+      const pg = document.getElementById('pagination');
+      if (!res.totalPages || res.totalPages <= 1) { pg.classList.add('hidden'); return; }
+      pg.classList.remove('hidden');
+      document.getElementById('pageInfo').textContent = `Mostrando ${((res.page-1)*res.limit)+1}–${Math.min(res.page*res.limit, res.total)} de ${res.total} clientes`;
+      const btns = document.getElementById('pageButtons');
+      let html = `<button class="pg px-3 py-1.5 rounded-lg text-sm ${res.page<=1?'text-gray-300 cursor-default':'text-gray-600 hover:bg-gray-100 transition'}" data-p="${res.page-1}" ${res.page<=1?'disabled':''}><i class="fas fa-chevron-left"></i></button>`;
+      for (let i = Math.max(1,res.page-2); i <= Math.min(res.totalPages,res.page+2); i++) {
+        html += `<button class="pg px-3.5 py-1.5 rounded-lg text-sm font-bold ${i===res.page?'bg-blue-600 text-white shadow-md':'text-gray-600 hover:bg-gray-100'} transition" data-p="${i}">${i}</button>`;
+      }
+      html += `<button class="pg px-3 py-1.5 rounded-lg text-sm ${res.page>=res.totalPages?'text-gray-300 cursor-default':'text-gray-600 hover:bg-gray-100 transition'}" data-p="${res.page+1}" ${res.page>=res.totalPages?'disabled':''}><i class="fas fa-chevron-right"></i></button>`;
+      btns.innerHTML = html;
+      btns.querySelectorAll('.pg').forEach(b => b.addEventListener('click', () => { if(!b.disabled){ currentPage=parseInt(b.dataset.p); fetchData(); window.scrollTo({top:0,behavior:'smooth'}); }}));
+    }
+
+    function openModal(client = null) {
+      const m = document.getElementById('modal');
+      m.classList.remove('hidden'); m.classList.add('flex');
+      document.getElementById('modalTitle').textContent = client ? `Editar — ${client.full_name}` : 'Nuevo Cliente';
+      document.getElementById('editId').value = client?.id || '';
+      document.getElementById('fullName').value = client?.full_name || '';
+      document.getElementById('email').value = client?.email || '';
+      document.getElementById('phone').value = client?.phone || '';
+      document.getElementById('address').value = client?.address || '';
+      document.getElementById('notes').value = client?.notes || '';
+    }
+
+    function closeModal() {
+      document.getElementById('modal').classList.add('hidden');
+      document.getElementById('modal').classList.remove('flex');
+      document.getElementById('clientForm').reset();
+    }
+
+    document.getElementById('addBtn').addEventListener('click', () => openModal());
+    document.getElementById('modalClose').addEventListener('click', closeModal);
+    document.getElementById('cancelBtn').addEventListener('click', closeModal);
+    document.getElementById('modal').addEventListener('click', (e) => { if (e.target === e.currentTarget) closeModal(); });
+
+    document.getElementById('clientForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = document.getElementById('editId').value;
+      const data = {
+        fullName: document.getElementById('fullName').value,
+        email:    document.getElementById('email').value,
+        phone:    document.getElementById('phone').value,
+        address:  document.getElementById('address').value,
+        notes:    document.getElementById('notes').value,
+      };
+      if (id) await updateClient(id, data);
+      else await createClient(data);
+      closeModal();
+      fetchData();
+    });
+
+    document.getElementById('searchInput').addEventListener('input', () => { clearTimeout(searchTimer); searchTimer = setTimeout(() => { currentPage=1; fetchData(); }, 300); });
+    document.getElementById('sortSelect').addEventListener('change', () => { currentPage=1; fetchData(); });
+
+    fetchData();
+  </script>
+</DashboardLayout>

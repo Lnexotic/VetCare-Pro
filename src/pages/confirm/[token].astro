@@ -1,0 +1,247 @@
+---
+// Public page — no auth required
+// Clients open this link to confirm or decline an appointment
+import '../../styles/global.css';
+import * as Appointments from '../../db/repositories/appointments.js';
+
+const { token } = Astro.params;
+
+// Fetch appointment data server-side
+const appt = Appointments.findByTokenWithVetName(token);
+
+let pageState = 'valid'; // valid | expired | not_found | already_responded
+let errorMessage = '';
+
+if (!appt) {
+  pageState = 'not_found';
+  errorMessage = 'Este enlace no es válido o ya fue utilizado.';
+} else if (appt.status !== 'pending') {
+  pageState = 'already_responded';
+  errorMessage = appt.status === 'confirmed' ? 'Esta cita ya fue confirmada.' : 'Esta cita ya fue cancelada.';
+} else if (appt.token_expires_at && new Date(appt.token_expires_at) < new Date()) {
+  pageState = 'expired';
+  errorMessage = 'Este enlace de confirmación ha expirado. Por favor contacte a la clínica para reprogramar.';
+}
+
+// Format the date nicely
+function formatDateEs(dateStr) {
+  if (!dateStr) return '—';
+  const d = new Date(dateStr + 'T12:00');
+  return d.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+}
+---
+
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Confirmar Cita - VetCare Pro</title>
+  <meta name="description" content="Confirma o rechaza tu cita veterinaria en VetCare Pro">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐾</text></svg>" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+
+<body class="min-h-screen bg-gradient-to-br from-purple-50 via-white to-blue-50">
+
+  <div class="min-h-screen flex items-center justify-center p-4">
+    <div class="w-full max-w-md">
+
+      <!-- Logo -->
+      <div class="text-center mb-6 animate-fade-in">
+        <div class="inline-block p-3 bg-gradient-to-br from-purple-600 to-pink-600 rounded-2xl mb-3 shadow-lg">
+          <i class="fas fa-paw text-white text-3xl"></i>
+        </div>
+        <h1 class="text-2xl font-bold bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent">
+          VetCare Pro
+        </h1>
+        <p class="text-sm text-gray-500">Confirmación de Cita</p>
+      </div>
+
+      {pageState === 'valid' && appt && (
+        <!-- Main Card — Valid appointment -->
+        <div class="bg-white rounded-2xl shadow-2xl overflow-hidden animate-scale-in" id="confirmCard">
+          <!-- Header -->
+          <div class="bg-gradient-to-r from-purple-600 via-violet-600 to-indigo-600 px-6 py-5 text-white">
+            <div class="flex items-center gap-3">
+              <div class="w-12 h-12 bg-white bg-opacity-20 rounded-xl flex items-center justify-center">
+                <i class="fas fa-calendar-check text-xl"></i>
+              </div>
+              <div>
+                <h2 class="text-lg font-bold">Hola, {appt.client_name || 'Estimado cliente'}</h2>
+                <p class="text-purple-200 text-sm">Tienes una cita programada</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Appointment Details -->
+          <div class="p-6 space-y-4">
+            <div class="bg-purple-50 rounded-xl p-4 border border-purple-100">
+              <div class="grid grid-cols-2 gap-4">
+                <div>
+                  <p class="text-xs font-semibold text-purple-400 uppercase tracking-wide mb-1">
+                    <i class="fas fa-calendar mr-1"></i> Fecha
+                  </p>
+                  <p class="text-sm font-bold text-gray-800 capitalize">{formatDateEs(appt.date)}</p>
+                </div>
+                <div>
+                  <p class="text-xs font-semibold text-purple-400 uppercase tracking-wide mb-1">
+                    <i class="fas fa-clock mr-1"></i> Hora
+                  </p>
+                  <p class="text-sm font-bold text-gray-800">{appt.time || '—'}</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="space-y-3">
+              <div class="flex items-center gap-3 p-3 bg-gray-50 rounded-lg">
+                <div class="w-9 h-9 bg-green-100 rounded-lg flex items-center justify-center">
+                  <i class="fas fa-paw text-green-600 text-sm"></i>
+                </div>
+                <div>
+                  <p class="text-xs text-gray-400 font-medium">Mascota</p>
+                  <p class="text-sm font-semibold text-gray-800">
+                    {appt.pet_name || '—'}
+                    {appt.pet_species && <span class="text-gray-400 font-normal"> ({appt.pet_species})</span>}
+                  </p>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-3 p-3 bg-gray-50 rounded-lg">
+                <div class="w-9 h-9 bg-blue-100 rounded-lg flex items-center justify-center">
+                  <i class="fas fa-user-md text-blue-600 text-sm"></i>
+                </div>
+                <div>
+                  <p class="text-xs text-gray-400 font-medium">Veterinario</p>
+                  <p class="text-sm font-semibold text-gray-800">{appt.vet_name || '—'}</p>
+                </div>
+              </div>
+
+              {appt.reason && (
+                <div class="flex items-center gap-3 p-3 bg-gray-50 rounded-lg">
+                  <div class="w-9 h-9 bg-amber-100 rounded-lg flex items-center justify-center">
+                    <i class="fas fa-stethoscope text-amber-600 text-sm"></i>
+                  </div>
+                  <div>
+                    <p class="text-xs text-gray-400 font-medium">Motivo</p>
+                    <p class="text-sm font-semibold text-gray-800">{appt.reason}</p>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <p class="text-center text-sm text-gray-500 py-2">¿Podrás asistir a tu cita?</p>
+
+            <!-- Action Buttons -->
+            <div class="space-y-3" id="actionButtons">
+              <button id="confirmBtn" class="w-full py-4 bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 text-white font-bold rounded-xl shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 transition-all duration-300 text-base flex items-center justify-center gap-2">
+                <i class="fas fa-check-circle text-lg"></i> Sí, confirmo mi asistencia
+              </button>
+              <button id="declineBtn" class="w-full py-4 bg-gradient-to-r from-red-400 to-red-500 hover:from-red-500 hover:to-red-600 text-white font-bold rounded-xl shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 transition-all duration-300 text-base flex items-center justify-center gap-2">
+                <i class="fas fa-times-circle text-lg"></i> No podré asistir
+              </button>
+            </div>
+
+            <!-- Processing state -->
+            <div id="processingState" class="hidden text-center py-6">
+              <i class="fas fa-spinner fa-spin text-4xl text-purple-500 mb-3 block"></i>
+              <p class="text-gray-600 font-medium">Procesando tu respuesta...</p>
+            </div>
+
+            <!-- Result state -->
+            <div id="resultState" class="hidden"></div>
+          </div>
+        </div>
+      )}
+
+      {pageState !== 'valid' && (
+        <!-- Error/Invalid State -->
+        <div class="bg-white rounded-2xl shadow-2xl overflow-hidden animate-scale-in">
+          <div class={`px-6 py-8 text-center ${pageState === 'expired' ? 'bg-gradient-to-br from-amber-500 to-orange-600' : pageState === 'already_responded' ? 'bg-gradient-to-br from-blue-500 to-indigo-600' : 'bg-gradient-to-br from-red-500 to-pink-600'}`}>
+            <div class="w-16 h-16 bg-white bg-opacity-20 rounded-full flex items-center justify-center mx-auto mb-4">
+              <i class={`fas ${pageState === 'expired' ? 'fa-hourglass-end' : pageState === 'already_responded' ? 'fa-info-circle' : 'fa-link-slash'} text-white text-3xl`}></i>
+            </div>
+            <h2 class="text-xl font-bold text-white mb-2">
+              {pageState === 'expired' ? 'Enlace Expirado' : pageState === 'already_responded' ? 'Cita Ya Procesada' : 'Enlace No Válido'}
+            </h2>
+            <p class="text-white text-opacity-90 text-sm">{errorMessage}</p>
+          </div>
+          <div class="p-6 text-center">
+            <p class="text-gray-500 text-sm mb-4">Si necesitas ayuda, contacta a la clínica.</p>
+            <div class="flex items-center justify-center gap-2 text-purple-600">
+              <i class="fas fa-paw"></i>
+              <span class="font-semibold">VetCare Pro</span>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <!-- Footer -->
+      <p class="text-center text-xs text-gray-400 mt-6">
+        <i class="fas fa-shield-alt mr-1"></i> Enlace seguro generado por VetCare Pro
+      </p>
+    </div>
+  </div>
+
+  {pageState === 'valid' && (
+    <script define:vars={{ token }}>
+      async function respond(action) {
+        const buttons = document.getElementById('actionButtons');
+        const processing = document.getElementById('processingState');
+        const result = document.getElementById('resultState');
+
+        buttons.classList.add('hidden');
+        processing.classList.remove('hidden');
+
+        try {
+          const res = await fetch('/api/appointments/respond', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ token, action }),
+          });
+          const data = await res.json();
+
+          processing.classList.add('hidden');
+
+          if (data.success) {
+            const isConfirm = action === 'confirm';
+            result.innerHTML = `
+              <div class="text-center py-6 animate-scale-in">
+                <div class="w-20 h-20 mx-auto mb-4 rounded-full ${isConfirm ? 'bg-green-100' : 'bg-red-100'} flex items-center justify-center">
+                  <i class="fas ${isConfirm ? 'fa-check-circle text-green-500' : 'fa-times-circle text-red-500'} text-4xl"></i>
+                </div>
+                <h3 class="text-xl font-bold ${isConfirm ? 'text-green-700' : 'text-red-700'} mb-2">
+                  ${isConfirm ? '¡Cita Confirmada!' : 'Cita Cancelada'}
+                </h3>
+                <p class="text-gray-600 text-sm">${data.message}</p>
+              </div>`;
+          } else {
+            result.innerHTML = `
+              <div class="text-center py-6 animate-scale-in">
+                <div class="w-20 h-20 mx-auto mb-4 rounded-full bg-amber-100 flex items-center justify-center">
+                  <i class="fas fa-exclamation-triangle text-amber-500 text-4xl"></i>
+                </div>
+                <h3 class="text-xl font-bold text-amber-700 mb-2">No se pudo procesar</h3>
+                <p class="text-gray-600 text-sm">${data.message || 'Intenta de nuevo o contacta a la clínica.'}</p>
+              </div>`;
+          }
+          result.classList.remove('hidden');
+        } catch (err) {
+          processing.classList.add('hidden');
+          result.innerHTML = `
+            <div class="text-center py-6 animate-scale-in">
+              <div class="w-20 h-20 mx-auto mb-4 rounded-full bg-red-100 flex items-center justify-center">
+                <i class="fas fa-wifi text-red-500 text-4xl"></i>
+              </div>
+              <h3 class="text-xl font-bold text-red-700 mb-2">Error de conexión</h3>
+              <p class="text-gray-600 text-sm">Verifica tu conexión a internet e intenta de nuevo.</p>
+            </div>`;
+          result.classList.remove('hidden');
+        }
+      }
+
+      document.getElementById('confirmBtn')?.addEventListener('click', () => respond('confirm'));
+      document.getElementById('declineBtn')?.addEventListener('click', () => respond('decline'));
+    </script>
+  )}
+</body>
+</html>

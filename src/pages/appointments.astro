@@ -1,0 +1,663 @@
+---
+import DashboardLayout from '../layouts/DashboardLayout.astro';
+---
+
+<DashboardLayout title="Citas" activePage="appointments">
+  <!-- Header -->
+  <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
+    <h1 class="text-3xl font-bold text-gray-800">
+      <i class="fas fa-calendar-alt text-purple-600 mr-2"></i>Citas
+    </h1>
+    <button id="addBtn" class="btn btn-primary shadow-lg hover:shadow-xl">
+      <i class="fas fa-plus"></i> Nueva Cita
+    </button>
+  </div>
+
+  <!-- Filters -->
+  <div class="bg-white rounded-2xl shadow-md p-5 mb-6 border border-gray-100">
+    <div class="flex flex-col sm:flex-row gap-3 flex-wrap">
+      <select id="statusFilter" class="w-full sm:w-44 rounded-lg border-gray-200">
+        <option value="">📋 Todos los estados</option>
+        <option value="pending">⏳ Pendiente</option>
+        <option value="confirmed">✅ Confirmada</option>
+        <option value="completed">🏁 Completada</option>
+        <option value="cancelled">❌ Cancelada</option>
+      </select>
+      <div class="relative flex-1 sm:flex-initial sm:w-44">
+        <i class="fas fa-calendar absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm"></i>
+        <input type="date" id="dateFilter" class="pl-10 w-full rounded-lg border-gray-200">
+      </div>
+      <select id="vetFilter" class="w-full sm:w-52 rounded-lg border-gray-200">
+        <option value="">🩺 Todos los veterinarios</option>
+      </select>
+      <select id="sortSelect" class="w-full sm:w-44 rounded-lg border-gray-200">
+        <option value="date-DESC">📅 Más recientes</option>
+        <option value="date-ASC">📅 Más antiguas</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- Appointment Cards (timeline style) -->
+  <div id="apptList" class="space-y-4 mb-6">
+    <div class="text-center text-gray-400 py-16">
+      <i class="fas fa-spinner fa-spin text-4xl mb-3 block text-gray-300"></i>
+      <p>Cargando citas...</p>
+    </div>
+  </div>
+
+  <!-- Create/Edit Modal -->
+  <div id="modal" class="fixed inset-0 z-50 hidden items-center justify-center" style="background:rgba(0,0,0,.6);backdrop-filter:blur(6px);">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl mx-4 animate-scale-in overflow-hidden max-h-[92vh] overflow-y-auto">
+      <div class="bg-gradient-to-r from-purple-600 via-violet-600 to-indigo-600 px-6 py-5 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 bg-white bg-opacity-20 rounded-xl flex items-center justify-center">
+            <i class="fas fa-calendar-plus text-white text-lg"></i>
+          </div>
+          <h3 class="text-xl font-bold text-white" id="modalTitle">Nueva Cita</h3>
+        </div>
+        <button id="modalClose" class="w-9 h-9 rounded-lg bg-white bg-opacity-20 hover:bg-opacity-30 flex items-center justify-center text-white transition">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+      <form id="apptForm" class="p-6">
+        <input type="hidden" id="editId">
+
+        <!-- Participantes -->
+        <div class="mb-6">
+          <h4 class="text-sm font-bold text-gray-400 uppercase tracking-wider mb-3 flex items-center gap-2">
+            <i class="fas fa-users text-blue-500"></i> Participantes
+          </h4>
+          <div class="bg-gray-50 rounded-xl p-4 space-y-4 border border-gray-100">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label for="clientSelect" class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1 block">Cliente *</label>
+                <select id="clientSelect" required class="rounded-lg border-gray-200 bg-white"></select>
+              </div>
+              <div>
+                <label for="petSelect" class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1 block">Mascota *</label>
+                <select id="petSelect" required class="rounded-lg border-gray-200 bg-white"><option value="">Primero selecciona un cliente</option></select>
+              </div>
+            </div>
+            <div>
+              <label for="vetSelect" class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1 block">Veterinario *</label>
+              <select id="vetSelect" required class="rounded-lg border-gray-200 bg-white"></select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Fecha y hora -->
+        <div class="mb-6">
+          <h4 class="text-sm font-bold text-gray-400 uppercase tracking-wider mb-3 flex items-center gap-2">
+            <i class="fas fa-clock text-purple-500"></i> Fecha & Hora
+          </h4>
+          <div class="bg-gray-50 rounded-xl p-4 border border-gray-100">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div>
+                <label for="apptDate" class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1 block">Fecha *</label>
+                <input type="date" id="apptDate" required class="rounded-lg border-gray-200">
+              </div>
+              <div>
+                <label for="apptTime" class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1 block">Hora *</label>
+                <input type="time" id="apptTime" required class="rounded-lg border-gray-200">
+              </div>
+              <div>
+                <label for="apptStatus" class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1 block">Estado</label>
+                <select id="apptStatus" class="rounded-lg border-gray-200 bg-white">
+                  <option value="pending">⏳ Pendiente</option>
+                  <option value="confirmed">✅ Confirmada</option>
+                  <option value="completed">🏁 Completada</option>
+                  <option value="cancelled">❌ Cancelada</option>
+                </select>
+              </div>
+              <div>
+                <label for="apptDuration" class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1 block">Duración</label>
+                <select id="apptDuration" class="rounded-lg border-gray-200 bg-white">
+                  <option value="15">15 min</option>
+                  <option value="30" selected>30 min</option>
+                  <option value="45">45 min</option>
+                  <option value="60">1 hora</option>
+                  <option value="90">1.5 horas</option>
+                  <option value="120">2 horas</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Detalles médicos -->
+        <div class="mb-6">
+          <h4 class="text-sm font-bold text-gray-400 uppercase tracking-wider mb-3 flex items-center gap-2">
+            <i class="fas fa-notes-medical text-green-500"></i> Detalles Médicos
+          </h4>
+          <div class="bg-gray-50 rounded-xl p-4 space-y-4 border border-gray-100">
+            <div>
+              <label for="reason" class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1 block">Motivo</label>
+              <input type="text" id="reason" placeholder="Consulta general, vacunación, cirugía..." class="rounded-lg border-gray-200">
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label for="diagnosis" class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1 block">Diagnóstico</label>
+                <input type="text" id="diagnosis" placeholder="Diagnóstico" class="rounded-lg border-gray-200">
+              </div>
+              <div>
+                <label for="treatment" class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1 block">Tratamiento</label>
+                <input type="text" id="treatment" placeholder="Tratamiento indicado" class="rounded-lg border-gray-200">
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label for="cost" class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1 block">Costo</label>
+                <div class="relative">
+                  <span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 font-bold text-sm">$</span>
+                  <input type="number" id="cost" min="0" step="0.01" placeholder="0.00" class="pl-7 rounded-lg border-gray-200">
+                </div>
+              </div>
+              <div>
+                <label for="apptNotes" class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1 block">Notas</label>
+                <input type="text" id="apptNotes" placeholder="Notas adicionales" class="rounded-lg border-gray-200">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex gap-3">
+          <button type="submit" class="flex-1 btn btn-primary py-3 text-base font-bold shadow-lg"><i class="fas fa-save"></i> Guardar Cita</button>
+          <button type="button" id="cancelBtn" class="btn btn-secondary py-3 px-6"><i class="fas fa-times"></i> Cancelar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Cancellation Reason Modal -->
+  <div id="cancelModal" class="fixed inset-0 z-[60] hidden items-center justify-center" style="background:rgba(0,0,0,.6);backdrop-filter:blur(6px);">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md mx-4 animate-scale-in overflow-hidden">
+      <div class="bg-gradient-to-r from-red-500 to-pink-600 px-6 py-5 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 bg-white bg-opacity-20 rounded-xl flex items-center justify-center">
+            <i class="fas fa-times-circle text-white text-lg"></i>
+          </div>
+          <h3 class="text-xl font-bold text-white">Cancelar Cita</h3>
+        </div>
+        <button id="cancelModalClose" class="w-9 h-9 rounded-lg bg-white bg-opacity-20 hover:bg-opacity-30 flex items-center justify-center text-white transition">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+      <div class="p-6">
+        <div class="bg-red-50 rounded-xl p-4 mb-4 border border-red-100">
+          <div class="flex items-center gap-3 mb-2">
+            <div class="w-10 h-10 bg-red-100 rounded-lg flex items-center justify-center flex-shrink-0">
+              <i class="fas fa-exclamation-triangle text-red-500"></i>
+            </div>
+            <div>
+              <p class="font-semibold text-red-800 text-sm" id="cancelApptInfo"></p>
+              <p class="text-xs text-red-600">Esta acción cambiará el estado de la cita a cancelada</p>
+            </div>
+          </div>
+        </div>
+        <div class="mb-4">
+          <label for="cancelReason" class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2 block">
+            <i class="fas fa-comment-dots mr-1"></i> Motivo de cancelación *
+          </label>
+          <textarea id="cancelReason" required rows="3" 
+            placeholder="Ej: El cliente solicitó reprogramar, emergencia personal, mascota ya fue atendida..." 
+            class="rounded-lg border-gray-200 resize-none w-full"></textarea>
+          <p class="text-xs text-gray-400 mt-1"><span id="cancelCharCount">0</span>/500 caracteres</p>
+        </div>
+        <div class="flex gap-3">
+          <button id="confirmCancelBtn" class="flex-1 btn bg-gradient-to-r from-red-500 to-pink-600 text-white py-3 font-bold shadow-lg hover:shadow-xl">
+            <i class="fas fa-times-circle"></i> Confirmar Cancelación
+          </button>
+          <button id="cancelCancelBtn" class="btn btn-secondary py-3 px-6">Volver</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirmation Link Modal -->
+  <div id="linkModal" class="fixed inset-0 z-[60] hidden items-center justify-center" style="background:rgba(0,0,0,.6);backdrop-filter:blur(6px);">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md mx-4 animate-scale-in overflow-hidden">
+      <div class="bg-gradient-to-r from-emerald-500 to-teal-600 px-6 py-5 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 bg-white bg-opacity-20 rounded-xl flex items-center justify-center">
+            <i class="fas fa-link text-white text-lg"></i>
+          </div>
+          <h3 class="text-xl font-bold text-white">Enlace de Confirmación</h3>
+        </div>
+        <button id="linkModalClose" class="w-9 h-9 rounded-lg bg-white bg-opacity-20 hover:bg-opacity-30 flex items-center justify-center text-white transition">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+      <div class="p-6">
+        <!-- Loading -->
+        <div id="linkLoading" class="text-center py-6">
+          <i class="fas fa-spinner fa-spin text-4xl text-emerald-500 mb-3 block"></i>
+          <p class="text-gray-600">Generando enlace...</p>
+        </div>
+        <!-- Success -->
+        <div id="linkSuccess" class="hidden">
+          <div class="bg-emerald-50 rounded-xl p-4 mb-4 border border-emerald-100">
+            <p class="text-sm text-emerald-700 mb-1 font-semibold"><i class="fas fa-check-circle mr-1"></i> Enlace generado</p>
+            <p class="text-xs text-emerald-600">Envía este enlace al cliente por WhatsApp, SMS o email. El cliente podrá confirmar o rechazar la cita con un clic.</p>
+          </div>
+          <div class="mb-4">
+            <label class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2 block">Enlace para el cliente</label>
+            <div class="flex gap-2">
+              <input type="text" id="confirmLinkUrl" readonly class="rounded-lg border-gray-200 bg-gray-50 text-sm font-mono flex-1">
+              <button id="copyLinkBtn" class="btn btn-primary px-4 flex-shrink-0" title="Copiar enlace">
+                <i class="fas fa-copy"></i>
+              </button>
+            </div>
+          </div>
+          <div class="bg-gray-50 rounded-xl p-3 border border-gray-100 mb-4">
+            <p class="text-xs text-gray-500">
+              <i class="fas fa-clock mr-1"></i> Este enlace expira en <strong>72 horas</strong>
+            </p>
+            <p class="text-xs text-gray-400 mt-1" id="linkExpiresAt"></p>
+          </div>
+          <!-- WhatsApp quick send -->
+          <div class="space-y-2">
+            <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide">Envío rápido</p>
+            <a id="whatsappLink" href="#" target="_blank" rel="noopener" 
+              class="w-full flex items-center justify-center gap-2 py-3 bg-gradient-to-r from-green-500 to-green-600 hover:from-green-600 hover:to-green-700 text-white font-semibold rounded-xl shadow-md transition-all transform hover:-translate-y-0.5">
+              <i class="fab fa-whatsapp text-lg"></i> Enviar por WhatsApp
+            </a>
+          </div>
+        </div>
+        <!-- Error -->
+        <div id="linkError" class="hidden text-center py-6">
+          <i class="fas fa-exclamation-triangle text-4xl text-red-400 mb-3 block"></i>
+          <p class="text-red-700 font-semibold" id="linkErrorMsg">Error al generar enlace</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    import { loadAppointments, createAppointment, updateAppointment, deleteAppointment, loadClients, loadPets, loadVeterinarians, generateConfirmationLink, cancelAppointmentWithReason } from '../lib/storage.js';
+    import { makeSearchable } from '../lib/searchableSelect.js';
+
+    let allClients = [];
+    let allPets = [];
+    let allVets = [];
+    let currentAppts = [];
+    let clientCombo, petCombo, vetCombo;
+
+    const statusCfg = {
+      pending:   { label: 'Pendiente',  icon: 'fa-clock',       bg: 'bg-yellow-50', text: 'text-yellow-700', border: 'border-yellow-200', badge: 'bg-yellow-100 text-yellow-800', dot: 'bg-yellow-400' },
+      confirmed: { label: 'Confirmada', icon: 'fa-check-circle', bg: 'bg-blue-50',   text: 'text-blue-700',   border: 'border-blue-200',   badge: 'bg-blue-100 text-blue-800',   dot: 'bg-blue-400' },
+      completed: { label: 'Completada', icon: 'fa-flag-checkered', bg: 'bg-green-50', text: 'text-green-700', border: 'border-green-200', badge: 'bg-green-100 text-green-800', dot: 'bg-green-400' },
+      cancelled: { label: 'Cancelada',  icon: 'fa-times-circle', bg: 'bg-red-50',    text: 'text-red-700',    border: 'border-red-200',    badge: 'bg-red-100 text-red-800',     dot: 'bg-red-400' },
+    };
+
+    async function init() {
+      const [cRes, pRes, vRes] = await Promise.all([
+        loadClients({ limit: 9999 }),
+        loadPets({ limit: 9999 }),
+        loadVeterinarians(),
+      ]);
+      allClients = cRes.data || [];
+      allPets = pRes.data || [];
+      allVets = vRes;
+
+      document.getElementById('clientSelect').innerHTML = '<option value="">— Seleccionar cliente —</option>' + allClients.map(c => `<option value="${c.id}">${c.full_name}</option>`).join('');
+      const vetOpts = allVets.map(v => `<option value="${v.id}">${v.fullName || v.full_name || 'Vet'}</option>`).join('');
+      document.getElementById('vetSelect').innerHTML = '<option value="">— Seleccionar veterinario —</option>' + vetOpts;
+      document.getElementById('vetFilter').innerHTML = '<option value="">🩺 Todos los veterinarios</option>' + vetOpts;
+
+      document.getElementById('clientSelect').addEventListener('change', (e) => {
+        const pets = allPets.filter(p => String(p.client_id) === String(e.target.value));
+        document.getElementById('petSelect').innerHTML = '<option value="">— Seleccionar mascota —</option>' + pets.map(p => `<option value="${p.id}">${p.name} (${p.species})</option>`).join('');
+        if (petCombo) petCombo.refresh();
+      });
+
+      // Make selects searchable
+      clientCombo = makeSearchable(document.getElementById('clientSelect'));
+      petCombo = makeSearchable(document.getElementById('petSelect'));
+      vetCombo = makeSearchable(document.getElementById('vetSelect'));
+
+      fetchData();
+    }
+
+    async function fetchData() {
+      const status = document.getElementById('statusFilter').value || undefined;
+      const date   = document.getElementById('dateFilter').value || undefined;
+      const vetId  = document.getElementById('vetFilter').value || undefined;
+      const [sortBy, order] = document.getElementById('sortSelect').value.split('-');
+      const rawAppts = await loadAppointments({ status, date, vetId, sortBy, order });
+      currentAppts = Array.isArray(rawAppts) ? rawAppts : (rawAppts.data || []);
+      renderList(currentAppts);
+    }
+
+    function renderList(appts) {
+      const container = document.getElementById('apptList');
+      if (!appts.length) {
+        container.innerHTML = `<div class="text-center text-gray-400 py-16"><i class="fas fa-calendar-times text-5xl mb-3 block text-gray-300"></i><p class="text-lg font-semibold">No se encontraron citas</p><p class="text-sm mt-1">Prueba con otros filtros o crea una nueva cita</p></div>`;
+        return;
+      }
+
+      container.innerHTML = appts.map(a => {
+        const client = allClients.find(c => c.id === a.client_id);
+        const pet = allPets.find(p => p.id === a.pet_id);
+        const vet = allVets.find(v => v.id === a.vet_id);
+        const st = statusCfg[a.status] || statusCfg.pending;
+
+        // Cancellation reason badge
+        const cancelReasonHtml = (a.status === 'cancelled' && a.cancellation_reason) 
+          ? `<div class="flex items-start gap-2 mt-2 p-2 bg-red-50 rounded-lg border border-red-100">
+               <i class="fas fa-comment-dots text-red-400 text-xs mt-0.5 flex-shrink-0"></i>
+               <p class="text-xs text-red-600"><span class="font-semibold">Motivo:</span> ${a.cancellation_reason}</p>
+             </div>` 
+          : '';
+
+        // Confirmation token badge
+        const tokenBadge = a.confirmation_token 
+          ? `<span class="px-2 py-0.5 bg-emerald-50 text-emerald-600 rounded-full text-[10px] font-bold border border-emerald-200 inline-flex items-center gap-1"><i class="fas fa-link"></i> Enlace enviado</span>` 
+          : '';
+
+        return `
+        <div class="bg-white rounded-2xl shadow-md border ${st.border} hover:shadow-lg transition-all duration-300 overflow-hidden">
+          <div class="flex flex-col sm:flex-row">
+            <!-- Left color bar + date -->
+            <div class="sm:w-28 ${st.bg} p-4 flex sm:flex-col items-center justify-center sm:border-r ${st.border} gap-2 sm:gap-0">
+              <div class="w-3 h-3 rounded-full ${st.dot} ring-4 ring-white shadow-sm"></div>
+              <div class="text-center sm:mt-2">
+                <p class="text-lg font-bold ${st.text}">${a.date ? new Date(a.date + 'T12:00').toLocaleDateString('es-ES', {day:'2-digit', month:'short'}) : '—'}</p>
+                <p class="text-sm font-semibold ${st.text} opacity-75">${a.time || ''}</p>
+                <p class="text-[10px] ${st.text} opacity-60">${a.duration || 30} min</p>
+              </div>
+            </div>
+            <!-- Content -->
+            <div class="flex-1 p-4 sm:p-5">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
+                <div>
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span class="text-base font-bold text-gray-800">${client?.full_name || 'Cliente'}</span>
+                    <span class="text-gray-400">•</span>
+                    <span class="text-sm text-gray-600">${pet?.name || 'Mascota'} <span class="text-xs text-gray-400">(${pet?.species || ''})</span></span>
+                  </div>
+                  <div class="flex items-center gap-2 text-sm text-gray-500 mt-1">
+                    <i class="fas fa-user-md text-xs"></i> ${vet?.fullName || vet?.full_name || 'Veterinario'}
+                  </div>
+                </div>
+                <div class="flex items-center gap-2 flex-wrap self-start">
+                  ${tokenBadge}
+                  <span class="px-3 py-1 rounded-full text-xs font-bold ${st.badge} inline-flex items-center gap-1">
+                    <i class="fas ${st.icon} text-[10px]"></i> ${st.label}
+                  </span>
+                </div>
+              </div>
+              ${a.reason ? `<div class="text-sm text-gray-600 mb-2"><i class="fas fa-stethoscope text-xs text-gray-400 mr-1"></i> ${a.reason}</div>` : ''}
+              ${a.diagnosis || a.treatment ? `<div class="flex flex-wrap gap-2 mb-2 text-xs">${a.diagnosis ? `<span class="bg-blue-50 text-blue-600 px-2 py-1 rounded-lg"><i class="fas fa-search mr-1"></i>${a.diagnosis}</span>` : ''}${a.treatment ? `<span class="bg-green-50 text-green-600 px-2 py-1 rounded-lg"><i class="fas fa-pills mr-1"></i>${a.treatment}</span>` : ''}</div>` : ''}
+              ${a.cost ? `<div class="text-sm font-semibold text-emerald-600"><i class="fas fa-dollar-sign text-xs"></i> ${Number(a.cost).toFixed(2)}</div>` : ''}
+              ${cancelReasonHtml}
+            </div>
+            <!-- Actions -->
+            <div class="flex sm:flex-col items-center justify-center gap-2 p-3 sm:border-l border-gray-100">
+              ${a.status === 'pending' ? `<button class="link-btn w-9 h-9 rounded-lg bg-emerald-50 text-emerald-600 hover:bg-emerald-100 flex items-center justify-center transition" data-id="${a.id}" title="Generar enlace de confirmación"><i class="fas fa-link"></i></button>` : ''}
+              ${a.status === 'pending' || a.status === 'confirmed' ? `<button class="cancel-btn w-9 h-9 rounded-lg bg-orange-50 text-orange-600 hover:bg-orange-100 flex items-center justify-center transition" data-id="${a.id}" title="Cancelar cita"><i class="fas fa-ban"></i></button>` : ''}
+              <button class="edit-btn w-9 h-9 rounded-lg bg-blue-50 text-blue-600 hover:bg-blue-100 flex items-center justify-center transition" data-id="${a.id}" title="Editar"><i class="fas fa-edit"></i></button>
+              <button class="delete-btn w-9 h-9 rounded-lg bg-red-50 text-red-500 hover:bg-red-100 flex items-center justify-center transition" data-id="${a.id}" title="Eliminar"><i class="fas fa-trash"></i></button>
+            </div>
+          </div>
+        </div>`;
+      }).join('');
+
+      // Edit buttons
+      container.querySelectorAll('.edit-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const a = appts.find(x => x.id === btn.dataset.id);
+          if (a) openModal(a);
+        });
+      });
+
+      // Delete buttons
+      container.querySelectorAll('.delete-btn').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          if (!confirm('¿Eliminar esta cita permanentemente?')) return;
+          await deleteAppointment(btn.dataset.id);
+          fetchData();
+        });
+      });
+
+      // Cancel buttons (open cancellation modal)
+      container.querySelectorAll('.cancel-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const a = appts.find(x => x.id === btn.dataset.id);
+          if (a) openCancelModal(a);
+        });
+      });
+
+      // Confirmation link buttons
+      container.querySelectorAll('.link-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const a = appts.find(x => x.id === btn.dataset.id);
+          if (a) openLinkModal(a);
+        });
+      });
+    }
+
+    // ─── Create/Edit Modal ──────────────────────────────────────────────────────
+
+    function openModal(appt = null) {
+      const m = document.getElementById('modal');
+      m.classList.remove('hidden'); m.classList.add('flex');
+      document.getElementById('modalTitle').textContent = appt ? 'Editar Cita' : 'Nueva Cita';
+      document.getElementById('editId').value = appt?.id || '';
+      document.getElementById('apptStatus').value = appt?.status || 'pending';
+      document.getElementById('apptDate').value = appt?.date || '';
+      document.getElementById('apptTime').value = appt?.time || '';
+      document.getElementById('reason').value = appt?.reason || '';
+      document.getElementById('diagnosis').value = appt?.diagnosis || '';
+      document.getElementById('treatment').value = appt?.treatment || '';
+      document.getElementById('cost').value = appt?.cost || '';
+      document.getElementById('apptNotes').value = appt?.notes || '';
+      document.getElementById('apptDuration').value = appt?.duration || 30;
+
+      // Set combobox values programmatically
+      if (clientCombo) clientCombo.setValue(appt?.client_id || '');
+      else document.getElementById('clientSelect').value = appt?.client_id || '';
+
+      if (appt?.client_id) {
+        // Trigger change to load pets for this client
+        const pets = allPets.filter(p => String(p.client_id) === String(appt.client_id));
+        document.getElementById('petSelect').innerHTML = '<option value="">— Seleccionar mascota —</option>' + pets.map(p => `<option value="${p.id}">${p.name} (${p.species})</option>`).join('');
+        if (petCombo) { petCombo.refresh(); petCombo.setValue(appt.pet_id || ''); }
+        else setTimeout(() => { document.getElementById('petSelect').value = appt.pet_id || ''; }, 50);
+      }
+
+      if (vetCombo) vetCombo.setValue(appt?.vet_id || '');
+      else if (appt?.vet_id) setTimeout(() => { document.getElementById('vetSelect').value = appt.vet_id; }, 50);
+    }
+
+    function closeModal() {
+      document.getElementById('modal').classList.add('hidden');
+      document.getElementById('modal').classList.remove('flex');
+      document.getElementById('apptForm').reset();
+    }
+
+    document.getElementById('addBtn').addEventListener('click', () => openModal());
+    document.getElementById('modalClose').addEventListener('click', closeModal);
+    document.getElementById('cancelBtn').addEventListener('click', closeModal);
+    document.getElementById('modal').addEventListener('click', (e) => { if (e.target === e.currentTarget) closeModal(); });
+
+    document.getElementById('apptForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = document.getElementById('editId').value;
+      const newStatus = document.getElementById('apptStatus').value;
+
+      // If changing to cancelled via dropdown, redirect to cancel modal
+      if (id && newStatus === 'cancelled') {
+        const appt = currentAppts.find(a => a.id === id);
+        if (appt && appt.status !== 'cancelled') {
+          closeModal();
+          openCancelModal(appt);
+          return;
+        }
+      }
+
+      const data = {
+        clientId:  document.getElementById('clientSelect').value,
+        petId:     document.getElementById('petSelect').value,
+        vetId:     document.getElementById('vetSelect').value,
+        status:    newStatus,
+        date:      document.getElementById('apptDate').value,
+        time:      document.getElementById('apptTime').value,
+        reason:    document.getElementById('reason').value,
+        diagnosis: document.getElementById('diagnosis').value,
+        treatment: document.getElementById('treatment').value,
+        cost:      parseFloat(document.getElementById('cost').value) || 0,
+        notes:     document.getElementById('apptNotes').value,
+        duration:  parseInt(document.getElementById('apptDuration').value) || 30,
+      };
+      if (!data.clientId || !data.petId || !data.vetId) { alert('Selecciona cliente, mascota y veterinario'); return; }
+      if (![15, 30, 45, 60, 90, 120].includes(data.duration)) { alert('Duración inválida'); return; }
+
+      let result;
+      if (id) result = await updateAppointment(id, data);
+      else result = await createAppointment(data);
+
+      if (!result.success) {
+        alert('Error: ' + (result.message || 'No se pudo guardar la cita'));
+        return;
+      }
+      closeModal();
+      fetchData();
+    });
+
+    // ─── Cancellation Modal ─────────────────────────────────────────────────────
+
+    let cancellingId = null;
+
+    function openCancelModal(appt) {
+      cancellingId = appt.id;
+      const client = allClients.find(c => c.id === appt.client_id);
+      const pet = allPets.find(p => p.id === appt.pet_id);
+      document.getElementById('cancelApptInfo').textContent = `${client?.full_name || 'Cliente'} — ${pet?.name || 'Mascota'} | ${appt.date} ${appt.time}`;
+      document.getElementById('cancelReason').value = '';
+      document.getElementById('cancelCharCount').textContent = '0';
+      const m = document.getElementById('cancelModal');
+      m.classList.remove('hidden'); m.classList.add('flex');
+    }
+
+    function closeCancelModal() {
+      cancellingId = null;
+      document.getElementById('cancelModal').classList.add('hidden');
+      document.getElementById('cancelModal').classList.remove('flex');
+    }
+
+    document.getElementById('cancelModalClose').addEventListener('click', closeCancelModal);
+    document.getElementById('cancelCancelBtn').addEventListener('click', closeCancelModal);
+    document.getElementById('cancelModal').addEventListener('click', (e) => { if (e.target === e.currentTarget) closeCancelModal(); });
+
+    document.getElementById('cancelReason').addEventListener('input', (e) => {
+      const len = e.target.value.length;
+      document.getElementById('cancelCharCount').textContent = len;
+      if (len > 500) e.target.value = e.target.value.substring(0, 500);
+    });
+
+    document.getElementById('confirmCancelBtn').addEventListener('click', async () => {
+      const reason = document.getElementById('cancelReason').value.trim();
+      if (!reason) { 
+        document.getElementById('cancelReason').focus();
+        document.getElementById('cancelReason').classList.add('border-red-400');
+        setTimeout(() => document.getElementById('cancelReason').classList.remove('border-red-400'), 2000);
+        return; 
+      }
+      if (!cancellingId) return;
+
+      const btn = document.getElementById('confirmCancelBtn');
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Cancelando...';
+
+      const result = await cancelAppointmentWithReason(cancellingId, reason);
+      
+      btn.disabled = false;
+      btn.innerHTML = '<i class="fas fa-times-circle"></i> Confirmar Cancelación';
+
+      if (!result.success) {
+        alert('Error: ' + (result.message || 'No se pudo cancelar la cita'));
+        return;
+      }
+      closeCancelModal();
+      fetchData();
+    });
+
+    // ─── Confirmation Link Modal ────────────────────────────────────────────────
+
+    async function openLinkModal(appt) {
+      const m = document.getElementById('linkModal');
+      m.classList.remove('hidden'); m.classList.add('flex');
+      
+      // Reset states
+      document.getElementById('linkLoading').classList.remove('hidden');
+      document.getElementById('linkSuccess').classList.add('hidden');
+      document.getElementById('linkError').classList.add('hidden');
+
+      try {
+        const result = await generateConfirmationLink(appt.id);
+        document.getElementById('linkLoading').classList.add('hidden');
+
+        if (result.success) {
+          document.getElementById('confirmLinkUrl').value = result.url;
+          document.getElementById('linkExpiresAt').textContent = `Expira: ${new Date(result.expiresAt).toLocaleString('es-ES', { day:'2-digit', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit' })}`;
+          
+          // Build WhatsApp message
+          const client = allClients.find(c => c.id === appt.client_id);
+          const pet = allPets.find(p => p.id === appt.pet_id);
+          const dateStr = appt.date ? new Date(appt.date + 'T12:00').toLocaleDateString('es-ES', { weekday:'long', day:'numeric', month:'long' }) : appt.date;
+          const waMsg = encodeURIComponent(
+            `🐾 *VetCare Pro — Confirmación de Cita*\n\nHola ${client?.full_name || 'estimado cliente'}, te recordamos tu cita:\n\n📅 *Fecha:* ${dateStr}\n⏰ *Hora:* ${appt.time}\n🐶 *Mascota:* ${pet?.name || ''}\n${appt.reason ? `📋 *Motivo:* ${appt.reason}\n` : ''}\nPor favor confirma tu asistencia aquí:\n👉 ${result.url}\n\n¡Gracias! 🏥`
+          );
+          const waNumber = client?.phone ? client.phone.replace(/\D/g, '') : '';
+          document.getElementById('whatsappLink').href = `https://wa.me/${waNumber}?text=${waMsg}`;
+
+          document.getElementById('linkSuccess').classList.remove('hidden');
+          // fetchData will be called when modal closes to show token badge
+        } else {
+          document.getElementById('linkErrorMsg').textContent = result.message || 'Error al generar enlace';
+          document.getElementById('linkError').classList.remove('hidden');
+        }
+      } catch (err) {
+        document.getElementById('linkLoading').classList.add('hidden');
+        document.getElementById('linkErrorMsg').textContent = 'Error de conexión';
+        document.getElementById('linkError').classList.remove('hidden');
+      }
+    }
+
+    function closeLinkModal() {
+      document.getElementById('linkModal').classList.add('hidden');
+      document.getElementById('linkModal').classList.remove('flex');
+      fetchData(); // Refresh to show token badge after modal closes
+    }
+
+    document.getElementById('linkModalClose').addEventListener('click', closeLinkModal);
+    document.getElementById('linkModal').addEventListener('click', (e) => { if (e.target === e.currentTarget) closeLinkModal(); });
+
+    // Copy link button
+    document.getElementById('copyLinkBtn').addEventListener('click', async () => {
+      const url = document.getElementById('confirmLinkUrl').value;
+      try {
+        await navigator.clipboard.writeText(url);
+        const btn = document.getElementById('copyLinkBtn');
+        btn.innerHTML = '<i class="fas fa-check"></i>';
+        btn.classList.add('bg-green-500');
+        setTimeout(() => {
+          btn.innerHTML = '<i class="fas fa-copy"></i>';
+          btn.classList.remove('bg-green-500');
+        }, 2000);
+      } catch {
+        document.getElementById('confirmLinkUrl').select();
+        document.execCommand('copy');
+      }
+    });
+
+    // ─── Filter listeners ───────────────────────────────────────────────────────
+
+    document.getElementById('statusFilter').addEventListener('change', fetchData);
+    document.getElementById('dateFilter').addEventListener('change', fetchData);
+    document.getElementById('vetFilter').addEventListener('change', fetchData);
+    document.getElementById('sortSelect').addEventListener('change', fetchData);
+
+    init();
+  </script>
+</DashboardLayout>

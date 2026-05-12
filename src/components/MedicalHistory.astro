@@ -1,0 +1,117 @@
+---
+// MedicalHistory.astro - Modal de historial médico
+---
+
+<div id="historyModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 modal-backdrop" role="dialog" aria-modal="true">
+  <div class="card max-w-3xl w-full p-6 rounded-xl shadow-2xl animate-scale-in" style="max-height: 85vh; overflow-y: auto;">
+    <div class="flex items-center justify-between mb-4">
+      <h3 id="historyTitle" class="text-xl font-bold flex items-center gap-2">
+        <i class="fas fa-file-medical text-indigo-600" aria-hidden="true"></i>
+        <span>Historial Médico</span>
+      </h3>
+      <button id="closeHistoryBtn" class="p-2 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors" aria-label="Cerrar">
+        <i class="fas fa-times text-xl"></i>
+      </button>
+    </div>
+    
+    <!-- Tabs -->
+    <div class="flex gap-1 mb-4">
+      <button class="tab-btn active" data-tab="vacunas">
+        <i class="fas fa-syringe mr-1"></i>Vacunas
+      </button>
+      <button class="tab-btn" data-tab="visitas">
+        <i class="fas fa-stethoscope mr-1"></i>Visitas
+      </button>
+    </div>
+    
+    <!-- Vacunas Tab -->
+    <div id="tabVacunas" class="tab-content active">
+      <form id="vacunaForm" class="grid grid-cols-1 md:grid-cols-2 gap-3 mb-4 p-4 rounded-lg" style="background: var(--bg-tertiary);">
+        <input type="hidden" id="vacunaPetId">
+        <input type="text" id="vacunaNombre" placeholder="Nombre vacuna *" required class="px-3 py-2 rounded-lg border text-sm">
+        <input type="date" id="vacunaFecha" required class="px-3 py-2 rounded-lg border text-sm">
+        <input type="date" id="vacunaProxima" class="px-3 py-2 rounded-lg border text-sm" placeholder="Próxima dosis">
+        <input type="text" id="vacunaVet" placeholder="Veterinario" class="px-3 py-2 rounded-lg border text-sm">
+        <div class="md:col-span-2 flex gap-2">
+          <input type="text" id="vacunaNotas" placeholder="Notas" class="flex-1 px-3 py-2 rounded-lg border text-sm">
+          <button type="submit" class="btn btn-primary text-sm px-4 py-2">
+            <i class="fas fa-plus mr-1"></i>Agregar
+          </button>
+        </div>
+      </form>
+      <div id="vacunasList" class="space-y-3"></div>
+    </div>
+    
+    <!-- Visitas Tab -->
+    <div id="tabVisitas" class="tab-content">
+      <form id="visitaForm" class="grid grid-cols-1 md:grid-cols-2 gap-3 mb-4 p-4 rounded-lg" style="background: var(--bg-tertiary);">
+        <input type="hidden" id="visitaPetId">
+        <input type="date" id="visitaFecha" required class="px-3 py-2 rounded-lg border text-sm">
+        <input type="text" id="visitaMotivo" placeholder="Motivo *" required class="px-3 py-2 rounded-lg border text-sm">
+        <input type="text" id="visitaDiagnostico" placeholder="Diagnóstico" class="px-3 py-2 rounded-lg border text-sm">
+        <input type="text" id="visitaTratamiento" placeholder="Tratamiento" class="px-3 py-2 rounded-lg border text-sm">
+        <input type="text" id="visitaVet" placeholder="Veterinario" class="px-3 py-2 rounded-lg border text-sm">
+        <input type="number" id="visitaCosto" placeholder="Costo ($)" min="0" step="0.01" class="px-3 py-2 rounded-lg border text-sm">
+        <div class="md:col-span-2 flex gap-2">
+          <input type="text" id="visitaNotas" placeholder="Notas" class="flex-1 px-3 py-2 rounded-lg border text-sm">
+          <button type="submit" class="btn btn-primary text-sm px-4 py-2">
+            <i class="fas fa-plus mr-1"></i>Agregar
+          </button>
+        </div>
+      </form>
+      <div id="visitasList" class="space-y-3"></div>
+    </div>
+  </div>
+</div>
+
+<style>
+  .tab-btn {
+    padding: 0.5rem 1rem;
+    border-radius: 0.5rem 0.5rem 0 0;
+    font-weight: 600;
+    cursor: pointer;
+    border: none;
+    transition: background 0.2s;
+  }
+  
+  .tab-btn.active {
+    background: var(--color-primary);
+    color: white;
+  }
+  
+  .tab-btn:not(.active) {
+    background: var(--bg-tertiary);
+    color: var(--text-secondary);
+  }
+  
+  .tab-btn:not(.active):hover {
+    background: var(--bg-hover);
+  }
+  
+  .tab-content {
+    display: none;
+  }
+  
+  .tab-content.active {
+    display: block;
+  }
+  
+  .timeline-item {
+    position: relative;
+    padding-left: 1.5rem;
+    border-left: 2px solid var(--color-primary);
+    margin-bottom: 1rem;
+    padding-bottom: 1rem;
+  }
+  
+  .timeline-item::before {
+    content: '';
+    position: absolute;
+    left: -6px;
+    top: 4px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--color-primary);
+  }
+</style>

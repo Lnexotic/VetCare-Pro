@@ -1,0 +1,35 @@
+---
+// PetList.astro - Lista de mascotas
+---
+
+<section class="card rounded-xl shadow-lg p-6 hidden" id="petListSection" role="region" aria-label="Lista de mascotas">
+  <div class="flex justify-between items-center mb-6 flex-wrap gap-4">
+    <h2 class="text-2xl font-bold flex items-center gap-2">
+      <i class="fas fa-list text-indigo-600 dark:text-indigo-400" aria-hidden="true"></i>
+      Mis Mascotas
+    </h2>
+    <div class="flex items-center gap-3 flex-wrap">
+      <label for="sortBy" class="text-sm font-medium">
+        <i class="fas fa-sort mr-2" aria-hidden="true"></i>Ordenar:
+      </label>
+      <select id="sortBy" class="px-3 py-2 rounded-lg border text-sm" aria-label="Ordenar por">
+        <option value="nombre">Nombre A-Z</option>
+        <option value="nombre_desc">Nombre Z-A</option>
+        <option value="edad">Edad ↑</option>
+        <option value="edad_desc">Edad ↓</option>
+        <option value="tipo">Tipo</option>
+        <option value="fecha">Más reciente</option>
+        <option value="fecha_desc">Más antiguo</option>
+      </select>
+      <div id="listStats" class="text-sm font-semibold" style="color: var(--text-secondary);" aria-live="polite"></div>
+    </div>
+  </div>
+  
+  <div id="petList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+  
+  <div id="emptyMessage" class="text-center py-12 hidden">
+    <i class="fas fa-inbox text-6xl mb-4" style="color: var(--text-tertiary);" aria-hidden="true"></i>
+    <p class="text-xl font-semibold" style="color: var(--text-primary);">No hay mascotas registradas</p>
+    <p style="color: var(--text-secondary);">Agrega tu primera mascota para comenzar</p>
+  </div>
+</section>

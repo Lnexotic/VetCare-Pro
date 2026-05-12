@@ -1,0 +1,202 @@
+---
+// PetForm.astro - Formulario de mascotas con fecha de nacimiento y edad en años+meses
+---
+
+<section class="card p-6 rounded-xl shadow-lg mb-6 hidden" id="petFormSection" role="region" aria-label="Formulario de mascotas">
+  <h2 class="text-2xl font-bold mb-6 flex items-center gap-2">
+    <i class="fas fa-plus-circle text-indigo-600 dark:text-indigo-400" aria-hidden="true"></i>
+    <span id="formTitle">Agregar Nueva Mascota</span>
+  </h2>
+  
+  <form id="petForm" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+    <input type="hidden" id="petId">
+    
+    <!-- Nombre -->
+    <div>
+      <label for="nombre">
+        <i class="fas fa-dog mr-2" aria-hidden="true"></i>Nombre *
+      </label>
+      <input 
+        type="text" 
+        id="nombre" 
+        required 
+        minlength="2"
+        placeholder="Nombre de la mascota"
+        aria-required="true">
+    </div>
+
+    <!-- Raza -->
+    <div>
+      <label for="raza">
+        <i class="fas fa-paw mr-2" aria-hidden="true"></i>Raza *
+      </label>
+      <input 
+        type="text" 
+        id="raza" 
+        required 
+        minlength="2"
+        placeholder="Raza de la mascota"
+        aria-required="true">
+    </div>
+
+    <!-- Tipo/Especie -->
+    <div>
+      <label for="tipo">
+        <i class="fas fa-tags mr-2" aria-hidden="true"></i>Tipo *
+      </label>
+      <select id="tipo" required aria-required="true">
+        <option value="Perro">🐶 Perro</option>
+        <option value="Gato">🐱 Gato</option>
+        <option value="Ave">🦜 Ave</option>
+        <option value="Roedor">🐹 Roedor</option>
+        <option value="Reptil">🦎 Reptil</option>
+        <option value="Otro">🐾 Otro</option>
+      </select>
+    </div>
+
+    <!-- Fecha de nacimiento -->
+    <div>
+      <label for="birthDate">
+        <i class="fas fa-birthday-cake mr-2" aria-hidden="true"></i>Fecha de Nacimiento
+      </label>
+      <input 
+        type="date" 
+        id="birthDate"
+        max=""
+        placeholder="Fecha de nacimiento">
+      <p class="text-xs text-gray-500 mt-1">Si se ingresa, la edad se calcula automáticamente.</p>
+    </div>
+
+    <!-- Edad calculada / manual -->
+    <div>
+      <label>
+        <i class="fas fa-calendar-alt mr-2" aria-hidden="true"></i>Edad
+      </label>
+      <div class="flex gap-2 items-center">
+        <div class="flex-1">
+          <input 
+            type="number" 
+            id="ageYears" 
+            min="0" 
+            max="50"
+            placeholder="Años"
+            class="w-full">
+        </div>
+        <span class="text-gray-500 font-medium">años</span>
+        <div class="flex-1">
+          <input 
+            type="number" 
+            id="ageMonths" 
+            min="0" 
+            max="11"
+            placeholder="Meses"
+            class="w-full">
+        </div>
+        <span class="text-gray-500 font-medium">meses</span>
+      </div>
+      <p id="ageDisplay" class="text-xs text-indigo-600 mt-1 hidden font-semibold"></p>
+    </div>
+
+    <!-- Sexo -->
+    <div>
+      <label for="sexo">
+        <i class="fas fa-venus-mars mr-2" aria-hidden="true"></i>Sexo
+      </label>
+      <select id="sexo">
+        <option value="Desconocido">❓ Desconocido</option>
+        <option value="Macho">♂️ Macho</option>
+        <option value="Hembra">♀️ Hembra</option>
+      </select>
+    </div>
+
+    <!-- Peso -->
+    <div>
+      <label for="peso">
+        <i class="fas fa-weight mr-2" aria-hidden="true"></i>Peso (kg)
+      </label>
+      <input 
+        type="number" 
+        id="peso" 
+        min="0.1" 
+        max="200"
+        step="0.1"
+        placeholder="Peso en kg">
+    </div>
+
+    <!-- Color -->
+    <div>
+      <label for="color">
+        <i class="fas fa-palette mr-2" aria-hidden="true"></i>Color
+      </label>
+      <input 
+        type="text" 
+        id="color"
+        placeholder="Color del pelaje">
+    </div>
+
+    <!-- Notas -->
+    <div class="md:col-span-2 lg:col-span-3">
+      <label for="notas">
+        <i class="fas fa-notes-medical mr-2" aria-hidden="true"></i>Notas Médicas / Alergias
+      </label>
+      <textarea 
+        id="notas" 
+        rows="3"
+        class="resize-none"
+        placeholder="Información adicional sobre condiciones médicas, alergias, medicamentos, etc."></textarea>
+    </div>
+
+    <div class="md:col-span-2 lg:col-span-3 flex gap-4">
+      <button type="submit" id="submitBtn" class="flex-1 btn btn-primary">
+        <i class="fas fa-save" aria-hidden="true"></i>
+        <span id="submitText">Guardar Mascota</span>
+      </button>
+      <button type="button" id="cancelEditBtn" class="hidden btn btn-secondary">
+        <i class="fas fa-times" aria-hidden="true"></i>
+        Cancelar
+      </button>
+    </div>
+  </form>
+</section>
+
+<script>
+  // Auto-calculate age from birth date
+  const birthDateInput = document.getElementById('birthDate');
+  const ageYearsInput  = document.getElementById('ageYears');
+  const ageMonthsInput = document.getElementById('ageMonths');
+  const ageDisplay     = document.getElementById('ageDisplay');
+
+  // Set max date to today
+  birthDateInput.max = new Date().toISOString().split('T')[0];
+
+  birthDateInput.addEventListener('change', () => {
+    const val = birthDateInput.value;
+    if (!val) {
+      ageYearsInput.readOnly  = false;
+      ageMonthsInput.readOnly = false;
+      ageDisplay.classList.add('hidden');
+      return;
+    }
+
+    const birth = new Date(val);
+    const now   = new Date();
+    let years  = now.getFullYear() - birth.getFullYear();
+    let months = now.getMonth()    - birth.getMonth();
+    if (months < 0) { years--; months += 12; }
+    if (now.getDate() < birth.getDate()) months--;
+    if (months < 0) { years--; months += 12; }
+    years  = Math.max(0, years);
+    months = Math.max(0, months);
+
+    ageYearsInput.value   = years;
+    ageMonthsInput.value  = months;
+    ageYearsInput.readOnly  = true;
+    ageMonthsInput.readOnly = true;
+
+    const parts = [];
+    if (years  > 0) parts.push(`${years} año${years  !== 1 ? 's' : ''}`);
+    if (months > 0) parts.push(`${months} mes${months !== 1 ? 'es' : ''}`);
+    ageDisplay.textContent = parts.length ? `📅 Edad: ${parts.join(' y ')}` : '📅 Menos de 1 mes';
+    ageDisplay.classList.remove('hidden');
+  });
+</script>

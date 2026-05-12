@@ -1,0 +1,44 @@
+# build output
+dist/
+
+# generated types
+.astro/
+
+# dependencies
+node_modules/
+
+# logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+errors.log
+
+# environment variables
+.env
+.env.production
+
+# macOS-specific files
+.DS_Store
+
+# jetbrains setting folder
+.idea/
+
+# VS Code
+.vscode/
+
+# Database files (generated at runtime)
+*.db
+*.db-shm
+*.db-wal
+
+# Binary/compiled files (not part of this project)
+*.exe
+*.o
+*.out
+
+# Residual C files (not part of this project)
+C
+Untitled-1.c
+hilos.c
+hilos_win.c

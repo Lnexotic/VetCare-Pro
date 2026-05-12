@@ -1,0 +1,300 @@
+---
+// DashboardLayout.astro — Shared layout with responsive sidebar for all dashboard pages
+interface Props {
+  title: string;
+  activePage: string;
+}
+import '../styles/global.css';
+const { title, activePage } = Astro.props;
+---
+
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{title} - VetCare Pro</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐾</text></svg>" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+
+<body class="bg-gray-50">
+  
+  <!-- Mobile hamburger -->
+  <button id="sidebarToggle" class="sidebar-toggle" aria-label="Abrir menú">
+    <i class="fas fa-bars"></i>
+  </button>
+
+  <!-- Overlay -->
+  <div id="sidebarOverlay" class="sidebar-overlay"></div>
+
+  <div class="dashboard-wrapper">
+    
+    <!-- Sidebar -->
+    <aside id="sidebar" class="sidebar">
+      <div class="p-6">
+        <div class="flex items-center gap-3 mb-8">
+          <div class="p-2 bg-white bg-opacity-20 rounded-lg">
+            <i class="fas fa-paw text-2xl"></i>
+          </div>
+          <div>
+            <h2 class="text-xl font-bold">VetCare Pro</h2>
+            <p class="text-xs text-purple-200" id="userRole"></p>
+          </div>
+        </div>
+
+        <div class="mb-6">
+          <p class="text-xs text-purple-200 mb-1">Usuario</p>
+          <p class="font-semibold" id="userName"></p>
+        </div>
+
+        <nav class="space-y-2" id="mainNav">
+          <a href="/dashboard" data-roles="admin,secretary" class={`nav-item ${activePage === 'dashboard' ? 'nav-item-active' : ''}`}>
+            <i class="fas fa-chart-line w-5"></i>
+            <span>Dashboard</span>
+          </a>
+          <a href="/vet-panel" data-roles="veterinarian" class={`nav-item ${activePage === 'vet-panel' ? 'nav-item-active' : ''}`}>
+            <i class="fas fa-stethoscope w-5"></i>
+            <span>Mi Panel</span>
+          </a>
+          <a href="/clients" data-roles="admin,secretary" class={`nav-item ${activePage === 'clients' ? 'nav-item-active' : ''}`}>
+            <i class="fas fa-users w-5"></i>
+            <span>Clientes</span>
+          </a>
+          <a href="/pets" data-roles="admin,secretary" class={`nav-item ${activePage === 'pets' ? 'nav-item-active' : ''}`}>
+            <i class="fas fa-paw w-5"></i>
+            <span>Mascotas</span>
+          </a>
+          <a href="/appointments" data-roles="admin" class={`nav-item ${activePage === 'appointments' ? 'nav-item-active' : ''}`}>
+            <i class="fas fa-calendar-alt w-5"></i>
+            <span>Citas</span>
+          </a>
+          <a href="/secretary-appointments" data-roles="secretary" class={`nav-item ${activePage === 'secretary-appointments' ? 'nav-item-active' : ''}`}>
+            <i class="fas fa-calendar-plus w-5"></i>
+            <span>Agendar Citas</span>
+          </a>
+          <a href="/calendar" data-roles="admin,secretary,veterinarian" class={`nav-item ${activePage === 'calendar' ? 'nav-item-active' : ''}`}>
+            <i class="fas fa-calendar w-5"></i>
+            <span>Calendario</span>
+          </a>
+          <a href="/reports" data-roles="admin" class={`nav-item ${activePage === 'reports' ? 'nav-item-active' : ''}`}>
+            <i class="fas fa-chart-bar w-5"></i>
+            <span>Reportes</span>
+          </a>
+          <a href="/billing" data-roles="admin" class={`nav-item ${activePage === 'billing' ? 'nav-item-active' : ''}`}>
+            <i class="fas fa-file-invoice-dollar w-5"></i>
+            <span>Facturación</span>
+          </a>
+          <a href="/veterinarians" data-roles="admin" class={`nav-item ${activePage === 'veterinarians' ? 'nav-item-active' : ''}`}>
+            <i class="fas fa-user-md w-5"></i>
+            <span>Veterinarios</span>
+          </a>
+        </nav>
+
+        <!-- Notification bell -->
+        <a href="/notifications" class="nav-item mt-4 relative" id="notifLink">
+          <i class="fas fa-bell w-5"></i>
+          <span>Notificaciones</span>
+          <span id="notifBadge" class="absolute right-2 top-1/2 -translate-y-1/2 bg-red-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full min-w-[18px] text-center hidden"></span>
+        </a>
+        <a href="/settings" data-roles="admin" class="nav-item" id="settingsLink">
+          <i class="fas fa-cog w-5"></i>
+          <span>Configuración</span>
+        </a>
+
+        <button id="logoutBtn" class="w-full mt-6 bg-red-500 hover:bg-red-600 text-white font-semibold py-3 px-4 rounded-lg transition flex items-center justify-center gap-2">
+          <i class="fas fa-sign-out-alt"></i>
+          <span>Cerrar Sesión</span>
+        </button>
+
+        <button id="seedBtn" class="w-full mt-3 bg-yellow-500 hover:bg-yellow-600 text-white font-semibold py-2 px-4 rounded-lg transition flex items-center justify-center gap-2 text-sm hidden">
+          <i class="fas fa-database"></i>
+          <span>Cargar datos de prueba</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <slot />
+    </main>
+  </div>
+
+  <!-- Layout script — auth, logout, sidebar toggle, role-based nav -->
+  <script>
+    import { loadSession, logout, seedData } from '../lib/storage.js';
+
+    const session = loadSession();
+    if (!session) {
+      window.location.href = '/';
+    }
+
+    const ROLE_LABELS = { admin: 'Administrador', veterinarian: 'Veterinario', secretary: 'Secretaria', client: 'Cliente' };
+    document.getElementById('userName').textContent = session?.fullName || '';
+    document.getElementById('userRole').textContent = ROLE_LABELS[session?.role] || session?.role || '';
+
+    // Role-based navigation: hide nav items not matching user role
+    const userRole = session?.role || '';
+    document.querySelectorAll('#mainNav [data-roles]').forEach(el => {
+      const roles = el.dataset.roles.split(',');
+      if (!roles.includes(userRole)) el.style.display = 'none';
+    });
+    // Settings link (outside mainNav)
+    const settingsLink = document.getElementById('settingsLink');
+    if (settingsLink && settingsLink.dataset.roles) {
+      const roles = settingsLink.dataset.roles.split(',');
+      if (!roles.includes(userRole)) settingsLink.style.display = 'none';
+    }
+
+    if (userRole === 'admin') {
+      document.getElementById('seedBtn')?.classList.remove('hidden');
+    }
+
+    // Logout
+    document.getElementById('logoutBtn')?.addEventListener('click', async () => {
+      if (confirm('¿Estás seguro de cerrar sesión?')) {
+        await logout();
+        window.location.href = '/';
+      }
+    });
+
+    // Seed
+    document.getElementById('seedBtn')?.addEventListener('click', async () => {
+      if (!confirm('¿Cargar datos de prueba? Esto borrará los datos existentes y generará nuevos.')) return;
+      const btn = document.getElementById('seedBtn');
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Cargando...';
+      const r = await seedData(true);
+      btn.disabled = false;
+      btn.innerHTML = '<i class="fas fa-database"></i> Cargar datos de prueba';
+      alert(r.success ? r.message : 'Error: ' + (r.error || r.message));
+      if (r.success) location.reload();
+    });
+
+    // Mobile sidebar toggle
+    const sidebar = document.getElementById('sidebar');
+    const overlay = document.getElementById('sidebarOverlay');
+    const toggle  = document.getElementById('sidebarToggle');
+
+    function openSidebar()  { sidebar.classList.add('open'); overlay.classList.add('open'); }
+    function closeSidebar() { sidebar.classList.remove('open'); overlay.classList.remove('open'); }
+
+    toggle?.addEventListener('click', openSidebar);
+    overlay?.addEventListener('click', closeSidebar);
+
+    // Close sidebar on nav click (mobile)
+    document.querySelectorAll('.nav-item').forEach(link => {
+      link.addEventListener('click', () => { if (window.innerWidth < 768) closeSidebar(); });
+    });
+
+    // Load notification count
+    (async () => {
+      try {
+        const r = await fetch('/api/notifications');
+        const data = await r.json();
+        const badge = document.getElementById('notifBadge');
+        if (data.count > 0) {
+          badge.textContent = data.count > 99 ? '99+' : data.count;
+          badge.classList.remove('hidden');
+          if (data.critical > 0) badge.classList.add('animate-pulse');
+        }
+      } catch {}
+    })();
+  </script>
+</body>
+</html>
+
+<style>
+  /* Dashboard layout */
+  .dashboard-wrapper {
+    display: flex;
+    min-height: 100vh;
+  }
+
+  .sidebar {
+    width: 260px;
+    background: linear-gradient(to bottom, #7e22ce, #581c87);
+    color: white;
+    flex-shrink: 0;
+    box-shadow: 4px 0 20px rgba(0,0,0,.15);
+    overflow-y: auto;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+  }
+
+  .main-content {
+    flex: 1;
+    overflow-y: auto;
+    padding: 2rem;
+    min-width: 0;
+  }
+
+  /* Nav items */
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.75rem 1rem;
+    border-radius: 0.5rem;
+    transition: all 0.2s;
+    color: rgba(255,255,255,0.8);
+    text-decoration: none;
+    font-weight: 500;
+  }
+  .nav-item:hover {
+    background: rgba(255,255,255,0.1);
+    color: white;
+  }
+  .nav-item-active {
+    background: rgba(255,255,255,0.2) !important;
+    color: white !important;
+    font-weight: 600;
+  }
+
+  /* Hamburger button — only visible on mobile */
+  .sidebar-toggle {
+    display: none;
+    position: fixed;
+    top: 1rem;
+    left: 1rem;
+    z-index: 1000;
+    background: linear-gradient(135deg, #7e22ce, #581c87);
+    color: white;
+    border: none;
+    width: 44px;
+    height: 44px;
+    border-radius: 0.75rem;
+    font-size: 1.2rem;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(0,0,0,.2);
+    transition: transform 0.2s;
+  }
+  .sidebar-toggle:hover { transform: scale(1.05); }
+
+  /* Overlay */
+  .sidebar-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,.5);
+    backdrop-filter: blur(4px);
+    z-index: 899;
+  }
+  .sidebar-overlay.open { display: block; }
+
+  /* Mobile responsive */
+  @media (max-width: 767px) {
+    .sidebar-toggle { display: flex; align-items: center; justify-content: center; }
+    .sidebar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 100vh;
+      z-index: 900;
+      transform: translateX(-100%);
+      transition: transform 0.3s ease;
+    }
+    .sidebar.open { transform: translateX(0); }
+    .main-content { padding: 1rem; padding-top: 4.5rem; }
+  }
+</style>

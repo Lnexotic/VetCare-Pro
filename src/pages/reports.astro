@@ -1,0 +1,316 @@
+---
+import DashboardLayout from '../layouts/DashboardLayout.astro';
+---
+
+<DashboardLayout title="Reportes" activePage="reports">
+  <!-- Header -->
+  <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
+    <h1 class="text-3xl font-bold text-gray-800">
+      <i class="fas fa-chart-bar text-teal-600 mr-2"></i>Reportes & Estadísticas
+    </h1>
+    <div class="flex gap-2 items-center">
+      <select id="periodSelect" class="rounded-lg border-gray-200 text-sm">
+        <option value="6">Últimos 6 meses</option>
+        <option value="12" selected>Último año</option>
+        <option value="24">Últimos 2 años</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- KPI Row -->
+  <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+    <div class="bg-white rounded-2xl shadow-md border border-gray-100 p-5">
+      <div class="flex items-center gap-3 mb-2">
+        <div class="w-10 h-10 rounded-xl bg-blue-100 flex items-center justify-center"><i class="fas fa-users text-blue-600"></i></div>
+        <p class="text-xs text-gray-400 font-semibold uppercase">Clientes</p>
+      </div>
+      <p class="text-3xl font-bold text-gray-800" id="kpiClients">—</p>
+      <p class="text-xs text-gray-400 mt-1" id="kpiClientsNew"></p>
+    </div>
+    <div class="bg-white rounded-2xl shadow-md border border-gray-100 p-5">
+      <div class="flex items-center gap-3 mb-2">
+        <div class="w-10 h-10 rounded-xl bg-green-100 flex items-center justify-center"><i class="fas fa-paw text-green-600"></i></div>
+        <p class="text-xs text-gray-400 font-semibold uppercase">Mascotas</p>
+      </div>
+      <p class="text-3xl font-bold text-gray-800" id="kpiPets">—</p>
+      <p class="text-xs text-gray-400 mt-1" id="kpiPetsSpecies"></p>
+    </div>
+    <div class="bg-white rounded-2xl shadow-md border border-gray-100 p-5">
+      <div class="flex items-center gap-3 mb-2">
+        <div class="w-10 h-10 rounded-xl bg-purple-100 flex items-center justify-center"><i class="fas fa-calendar-check text-purple-600"></i></div>
+        <p class="text-xs text-gray-400 font-semibold uppercase">Citas Totales</p>
+      </div>
+      <p class="text-3xl font-bold text-gray-800" id="kpiAppts">—</p>
+      <p class="text-xs text-gray-400 mt-1" id="kpiApptsPending"></p>
+    </div>
+    <div class="bg-white rounded-2xl shadow-md border border-gray-100 p-5">
+      <div class="flex items-center gap-3 mb-2">
+        <div class="w-10 h-10 rounded-xl bg-emerald-100 flex items-center justify-center"><i class="fas fa-dollar-sign text-emerald-600"></i></div>
+        <p class="text-xs text-gray-400 font-semibold uppercase">Ingresos</p>
+      </div>
+      <p class="text-3xl font-bold text-gray-800" id="kpiRevenue">—</p>
+      <p class="text-xs text-gray-400 mt-1" id="kpiRevenueAvg"></p>
+    </div>
+  </div>
+
+  <!-- Charts Row 1 -->
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+    <!-- Appointments by Month -->
+    <div class="bg-white rounded-2xl shadow-md border border-gray-100 p-6">
+      <h3 class="text-sm font-bold text-gray-400 uppercase tracking-wider mb-4 flex items-center gap-2">
+        <i class="fas fa-chart-line text-purple-500"></i> Citas por Mes
+      </h3>
+      <div class="relative" style="height:280px;">
+        <canvas id="chartApptsByMonth"></canvas>
+      </div>
+    </div>
+    <!-- Revenue by Month -->
+    <div class="bg-white rounded-2xl shadow-md border border-gray-100 p-6">
+      <h3 class="text-sm font-bold text-gray-400 uppercase tracking-wider mb-4 flex items-center gap-2">
+        <i class="fas fa-chart-bar text-emerald-500"></i> Ingresos por Mes ($)
+      </h3>
+      <div class="relative" style="height:280px;">
+        <canvas id="chartRevenueByMonth"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Charts Row 2 -->
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
+    <!-- Species Distribution -->
+    <div class="bg-white rounded-2xl shadow-md border border-gray-100 p-6">
+      <h3 class="text-sm font-bold text-gray-400 uppercase tracking-wider mb-4 flex items-center gap-2">
+        <i class="fas fa-chart-pie text-amber-500"></i> Distribución por Especie
+      </h3>
+      <div class="relative" style="height:260px;">
+        <canvas id="chartSpecies"></canvas>
+      </div>
+    </div>
+    <!-- Appointment Status -->
+    <div class="bg-white rounded-2xl shadow-md border border-gray-100 p-6">
+      <h3 class="text-sm font-bold text-gray-400 uppercase tracking-wider mb-4 flex items-center gap-2">
+        <i class="fas fa-chart-pie text-blue-500"></i> Estado de Citas
+      </h3>
+      <div class="relative" style="height:260px;">
+        <canvas id="chartStatus"></canvas>
+      </div>
+    </div>
+    <!-- Vet Occupancy -->
+    <div class="bg-white rounded-2xl shadow-md border border-gray-100 p-6">
+      <h3 class="text-sm font-bold text-gray-400 uppercase tracking-wider mb-4 flex items-center gap-2">
+        <i class="fas fa-user-md text-indigo-500"></i> Citas por Veterinario
+      </h3>
+      <div class="relative" style="height:260px;">
+        <canvas id="chartVetLoad"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Clients Table -->
+  <div class="bg-white rounded-2xl shadow-md border border-gray-100 p-6">
+    <h3 class="text-sm font-bold text-gray-400 uppercase tracking-wider mb-4 flex items-center gap-2">
+      <i class="fas fa-trophy text-yellow-500"></i> Top 10 Clientes (por citas)
+    </h3>
+    <div class="overflow-x-auto">
+      <table class="w-full text-left text-sm">
+        <thead class="bg-gray-50 border-b">
+          <tr>
+            <th class="px-4 py-3 text-xs font-semibold text-gray-500 uppercase">#</th>
+            <th class="px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Cliente</th>
+            <th class="px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Mascotas</th>
+            <th class="px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Citas</th>
+            <th class="px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Gasto Total</th>
+          </tr>
+        </thead>
+        <tbody id="topClientsBody" class="divide-y divide-gray-100">
+          <tr><td colspan="5" class="px-4 py-8 text-center text-gray-400">Cargando...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Chart.js CDN -->
+  <script is:inline src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+  <script>
+    import { loadClients, loadPets, loadAppointments, loadVeterinarians } from '../lib/storage.js';
+
+    const months = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+    let charts = {};
+
+    async function init() {
+      const periodMonths = parseInt(document.getElementById('periodSelect').value);
+      const [cRes, pRes, apptsRes, vets] = await Promise.all([
+        loadClients({ limit: 99999 }),
+        loadPets({ limit: 99999 }),
+        loadAppointments(),
+        loadVeterinarians(),
+      ]);
+      const clients = cRes.data || [];
+      const pets = pRes.data || [];
+      const appts = Array.isArray(apptsRes) ? apptsRes : (apptsRes.data || []);
+
+      computeKPIs(clients, pets, appts);
+      renderApptsByMonth(appts, periodMonths);
+      renderRevenueByMonth(appts, periodMonths);
+      renderSpecies(pets);
+      renderStatus(appts);
+      renderVetLoad(appts, vets);
+      renderTopClients(clients, pets, appts);
+    }
+
+    function computeKPIs(clients, pets, appts) {
+      document.getElementById('kpiClients').textContent = clients.length;
+      document.getElementById('kpiPets').textContent = pets.length;
+      document.getElementById('kpiAppts').textContent = appts.length;
+
+      const speciesCounts = {};
+      pets.forEach(p => { speciesCounts[p.species] = (speciesCounts[p.species] || 0) + 1; });
+      const topSpecies = Object.entries(speciesCounts).sort((a,b) => b[1]-a[1])[0];
+      document.getElementById('kpiPetsSpecies').textContent = topSpecies ? `Mayoría: ${topSpecies[0]} (${topSpecies[1]})` : '';
+
+      const pending = appts.filter(a => a.status === 'pending').length;
+      document.getElementById('kpiApptsPending').textContent = `${pending} pendientes`;
+
+      const totalRev = appts.reduce((s, a) => s + (Number(a.cost) || 0), 0);
+      document.getElementById('kpiRevenue').textContent = `$${totalRev.toLocaleString('es-MX', {minimumFractionDigits:2, maximumFractionDigits:2})}`;
+      const avgPerAppt = appts.length ? totalRev / appts.length : 0;
+      document.getElementById('kpiRevenueAvg').textContent = `Promedio: $${avgPerAppt.toFixed(2)}/cita`;
+
+      const thisMonth = new Date().toISOString().slice(0,7);
+      const newClientsThisMonth = clients.filter(c => c.created_at && c.created_at.startsWith(thisMonth)).length;
+      document.getElementById('kpiClientsNew').textContent = `+${newClientsThisMonth} este mes`;
+    }
+
+    function getMonthLabels(n) {
+      const result = [];
+      const now = new Date();
+      for (let i = n - 1; i >= 0; i--) {
+        const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+        result.push({ label: `${months[d.getMonth()]} ${d.getFullYear().toString().slice(-2)}`, key: `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}` });
+      }
+      return result;
+    }
+
+    function makeChart(id, cfg) {
+      if (charts[id]) charts[id].destroy();
+      charts[id] = new Chart(document.getElementById(id), cfg);
+    }
+
+    function renderApptsByMonth(appts, n) {
+      const ml = getMonthLabels(n);
+      const counts = ml.map(m => appts.filter(a => a.date && a.date.startsWith(m.key)).length);
+      makeChart('chartApptsByMonth', {
+        type: 'line',
+        data: {
+          labels: ml.map(m => m.label),
+          datasets: [{
+            label: 'Citas',
+            data: counts,
+            borderColor: '#8b5cf6',
+            backgroundColor: 'rgba(139,92,246,.1)',
+            fill: true,
+            tension: 0.4,
+            pointBackgroundColor: '#8b5cf6',
+            pointRadius: 4,
+            pointHoverRadius: 6,
+          }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } }, x: { ticks: { maxRotation: 45 } } } }
+      });
+    }
+
+    function renderRevenueByMonth(appts, n) {
+      const ml = getMonthLabels(n);
+      const rev = ml.map(m => appts.filter(a => a.date && a.date.startsWith(m.key)).reduce((s,a) => s + (Number(a.cost)||0), 0));
+      makeChart('chartRevenueByMonth', {
+        type: 'bar',
+        data: {
+          labels: ml.map(m => m.label),
+          datasets: [{
+            label: 'Ingresos',
+            data: rev,
+            backgroundColor: 'rgba(16,185,129,.7)',
+            borderColor: '#10b981',
+            borderWidth: 1,
+            borderRadius: 6,
+          }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { callback: v => '$'+v } }, x: { ticks: { maxRotation: 45 } } } }
+      });
+    }
+
+    function renderSpecies(pets) {
+      const counts = {};
+      pets.forEach(p => { counts[p.species] = (counts[p.species]||0) + 1; });
+      const entries = Object.entries(counts).sort((a,b) => b[1]-a[1]);
+      const colors = ['#f59e0b','#ec4899','#3b82f6','#10b981','#84cc16','#8b5cf6','#6b7280'];
+      makeChart('chartSpecies', {
+        type: 'doughnut',
+        data: {
+          labels: entries.map(e => e[0]),
+          datasets: [{ data: entries.map(e => e[1]), backgroundColor: colors.slice(0, entries.length), borderWidth: 2, borderColor: '#fff' }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { padding: 12, usePointStyle: true } } }, cutout: '60%' }
+      });
+    }
+
+    function renderStatus(appts) {
+      const st = { pending:0, confirmed:0, completed:0, cancelled:0 };
+      appts.forEach(a => { if (st[a.status] !== undefined) st[a.status]++; });
+      makeChart('chartStatus', {
+        type: 'doughnut',
+        data: {
+          labels: ['Pendiente','Confirmada','Completada','Cancelada'],
+          datasets: [{ data: [st.pending, st.confirmed, st.completed, st.cancelled], backgroundColor: ['#eab308','#3b82f6','#22c55e','#ef4444'], borderWidth: 2, borderColor: '#fff' }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { padding: 12, usePointStyle: true } } }, cutout: '60%' }
+      });
+    }
+
+    function renderVetLoad(appts, vets) {
+      const counts = {};
+      vets.forEach(v => { counts[v.id] = 0; });
+      appts.forEach(a => { if (counts[a.vet_id] !== undefined) counts[a.vet_id]++; });
+      const labels = vets.map(v => (v.fullName || v.full_name || 'Vet').split(' ').slice(0,2).join(' '));
+      const data = vets.map(v => counts[v.id] || 0);
+      const colors = ['#6366f1','#8b5cf6','#a78bfa','#c4b5fd','#ddd6fe'];
+      makeChart('chartVetLoad', {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [{ data, backgroundColor: colors.slice(0, labels.length), borderRadius: 6 }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, indexAxis: 'y', plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true, ticks: { stepSize: 1 } } } }
+      });
+    }
+
+    function renderTopClients(clients, pets, appts) {
+      const clientMap = {};
+      clients.forEach(c => { clientMap[c.id] = { name: c.full_name, pets: 0, appts: 0, spend: 0 }; });
+      pets.forEach(p => { if (clientMap[p.client_id]) clientMap[p.client_id].pets++; });
+      appts.forEach(a => { if (clientMap[a.client_id]) { clientMap[a.client_id].appts++; clientMap[a.client_id].spend += (Number(a.cost)||0); } });
+
+      const top = Object.entries(clientMap).sort((a,b) => b[1].appts - a[1].appts).slice(0,10);
+      const tbody = document.getElementById('topClientsBody');
+
+      if (!top.length || top[0][1].appts === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" class="px-4 py-8 text-center text-gray-400">No hay datos suficientes</td></tr>';
+        return;
+      }
+
+      const medals = ['🥇','🥈','🥉'];
+      tbody.innerHTML = top.map(([id, d], i) => `
+        <tr class="hover:bg-gray-50 transition">
+          <td class="px-4 py-3 font-bold text-gray-600">${medals[i] || i+1}</td>
+          <td class="px-4 py-3 font-semibold text-gray-800">${d.name}</td>
+          <td class="px-4 py-3 text-gray-600">${d.pets}</td>
+          <td class="px-4 py-3"><span class="bg-purple-100 text-purple-700 px-2 py-0.5 rounded-full text-xs font-bold">${d.appts}</span></td>
+          <td class="px-4 py-3 font-semibold text-emerald-600">$${d.spend.toFixed(2)}</td>
+        </tr>`).join('');
+    }
+
+    document.getElementById('periodSelect').addEventListener('change', init);
+    init();
+  </script>
+</DashboardLayout>

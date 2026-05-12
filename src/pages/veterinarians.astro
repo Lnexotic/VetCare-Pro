@@ -1,0 +1,167 @@
+---
+import DashboardLayout from '../layouts/DashboardLayout.astro';
+---
+
+<DashboardLayout title="Veterinarios" activePage="veterinarians">
+  <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
+    <h1 class="text-3xl font-bold text-gray-800">
+      <i class="fas fa-user-md text-orange-600 mr-2"></i>Veterinarios
+    </h1>
+  </div>
+
+  <!-- Vet cards grid -->
+  <div id="vetGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+    <div class="text-center text-gray-400 py-12 col-span-full">Cargando...</div>
+  </div>
+
+  <!-- Edit Modal -->
+  <div id="modal" class="fixed inset-0 z-50 hidden items-center justify-center modal-backdrop">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg mx-4 animate-scale-in overflow-hidden max-h-[90vh] overflow-y-auto">
+      <div class="bg-gradient-to-r from-orange-500 to-amber-600 px-6 py-4 flex items-center justify-between sticky top-0 z-10">
+        <h3 class="text-lg font-bold text-white" id="modalTitle">Perfil del Veterinario</h3>
+        <button id="modalClose" class="text-white hover:text-gray-200 text-xl"><i class="fas fa-times"></i></button>
+      </div>
+      <form id="vetForm" class="p-6 space-y-4">
+        <input type="hidden" id="editId">
+        <div>
+          <label for="specialties">Especialidades</label>
+          <input type="text" id="specialties" placeholder="Cirugía, Dermatología, Cardiología...">
+          <p class="text-xs text-gray-400 mt-1">Separar con comas</p>
+        </div>
+        <div>
+          <label for="licenseNumber">Número de licencia</label>
+          <input type="text" id="licenseNumber" placeholder="CEDULA-12345">
+        </div>
+        <div>
+          <label>Horario</label>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label for="schedStart" class="text-xs">Hora inicio</label>
+              <input type="time" id="schedStart" value="09:00">
+            </div>
+            <div>
+              <label for="schedEnd" class="text-xs">Hora fin</label>
+              <input type="time" id="schedEnd" value="18:00">
+            </div>
+          </div>
+        </div>
+        <div class="flex gap-3 pt-2">
+          <button type="submit" class="flex-1 btn btn-primary"><i class="fas fa-save"></i> Guardar</button>
+          <button type="button" id="cancelBtn" class="btn btn-secondary">Cancelar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    import { loadSession, loadVeterinarians, updateVeterinarian } from '../lib/storage.js';
+
+    const session = loadSession();
+    let vets = [];
+
+    async function fetchData() {
+      vets = await loadVeterinarians();
+      renderVets(vets);
+    }
+
+    function renderVets(vets) {
+      const grid = document.getElementById('vetGrid');
+      if (!vets.length) {
+        grid.innerHTML = '<div class="text-center text-gray-400 py-12 col-span-full"><i class="fas fa-user-md text-4xl mb-2 block"></i>No hay veterinarios registrados</div>';
+        return;
+      }
+
+      grid.innerHTML = vets.map(v => {
+        let specialties = [];
+        try { specialties = typeof v.specialties === 'string' ? JSON.parse(v.specialties) : (v.specialties || []); } catch {}
+        let schedule = {};
+        try { schedule = typeof v.schedule === 'string' ? JSON.parse(v.schedule) : (v.schedule || {}); } catch {}
+
+        const canEdit = session?.role === 'admin' || v.user_id === session?.id;
+
+        return `
+        <div class="bg-white rounded-xl shadow-lg overflow-hidden hover:shadow-xl transition">
+          <div class="bg-gradient-to-r from-orange-500 to-amber-500 p-6 text-white">
+            <div class="flex items-center gap-4">
+              <div class="w-16 h-16 bg-white bg-opacity-20 rounded-full flex items-center justify-center text-2xl">
+                <i class="fas fa-user-md"></i>
+              </div>
+              <div>
+                <h3 class="text-lg font-bold">${v.fullName || v.full_name || 'Veterinario'}</h3>
+                <p class="text-sm opacity-90">${v.email || ''}</p>
+              </div>
+            </div>
+          </div>
+          <div class="p-6 space-y-3">
+            <div class="flex items-center gap-2 text-sm text-gray-600">
+              <i class="fas fa-id-card w-5 text-gray-400"></i>
+              <span>${v.license_number || 'Sin licencia'}</span>
+            </div>
+            <div class="flex items-center gap-2 text-sm text-gray-600">
+              <i class="fas fa-clock w-5 text-gray-400"></i>
+              <span>${schedule.start || '09:00'} - ${schedule.end || '18:00'}</span>
+            </div>
+            <div>
+              <p class="text-xs text-gray-400 mb-1 font-medium">Especialidades</p>
+              <div class="flex flex-wrap gap-1">
+                ${specialties.length ? specialties.map(s => `<span class="px-2 py-0.5 bg-orange-50 text-orange-700 rounded-full text-xs font-medium">${s}</span>`).join('') : '<span class="text-xs text-gray-400">Sin especialidades</span>'}
+              </div>
+            </div>
+            ${canEdit ? `<button class="edit-btn w-full mt-3 btn btn-secondary text-sm" data-id="${v.id}"><i class="fas fa-edit"></i> Editar Perfil</button>` : ''}
+          </div>
+        </div>`;
+      }).join('');
+
+      grid.querySelectorAll('.edit-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const v = vets.find(x => x.id === btn.dataset.id);
+          if (v) openModal(v);
+        });
+      });
+    }
+
+    function openModal(vet) {
+      const m = document.getElementById('modal');
+      m.classList.remove('hidden'); m.classList.add('flex');
+      document.getElementById('editId').value = vet.id;
+
+      let spec = [];
+      try { spec = typeof vet.specialties === 'string' ? JSON.parse(vet.specialties) : (vet.specialties || []); } catch {}
+      let sched = {};
+      try { sched = typeof vet.schedule === 'string' ? JSON.parse(vet.schedule) : (vet.schedule || {}); } catch {}
+
+      document.getElementById('specialties').value = spec.join(', ');
+      document.getElementById('licenseNumber').value = vet.license_number || '';
+      document.getElementById('schedStart').value = sched.start || '09:00';
+      document.getElementById('schedEnd').value = sched.end || '18:00';
+    }
+
+    function closeModal() {
+      document.getElementById('modal').classList.add('hidden');
+      document.getElementById('modal').classList.remove('flex');
+    }
+
+    document.getElementById('modalClose').addEventListener('click', closeModal);
+    document.getElementById('cancelBtn').addEventListener('click', closeModal);
+    document.getElementById('modal').addEventListener('click', (e) => { if (e.target === e.currentTarget) closeModal(); });
+
+    document.getElementById('vetForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = document.getElementById('editId').value;
+      const specs = document.getElementById('specialties').value.split(',').map(s => s.trim()).filter(Boolean);
+      const data = {
+        specialties: JSON.stringify(specs),
+        licenseNumber: document.getElementById('licenseNumber').value,
+        schedule: JSON.stringify({
+          start: document.getElementById('schedStart').value,
+          end: document.getElementById('schedEnd').value,
+        }),
+      };
+      await updateVeterinarian(id, data);
+      closeModal();
+      fetchData();
+    });
+
+    fetchData();
+  </script>
+</DashboardLayout>

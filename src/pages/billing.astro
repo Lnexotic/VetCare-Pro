@@ -1,0 +1,421 @@
+---
+import DashboardLayout from '../layouts/DashboardLayout.astro';
+---
+
+<DashboardLayout title="Facturación" activePage="billing">
+  <!-- Header -->
+  <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
+    <h1 class="text-3xl font-bold text-gray-800">
+      <i class="fas fa-file-invoice-dollar text-teal-600 mr-2"></i>Facturación
+    </h1>
+    <button id="addBtn" class="btn btn-primary shadow-lg text-sm"><i class="fas fa-plus"></i> Nueva Factura</button>
+  </div>
+
+  <!-- KPI Row -->
+  <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+    <div class="bg-white rounded-2xl shadow-md border border-gray-100 p-4">
+      <div class="flex items-center gap-2 mb-1"><div class="w-8 h-8 rounded-lg bg-teal-100 flex items-center justify-center"><i class="fas fa-file-invoice text-teal-600 text-sm"></i></div><p class="text-xs text-gray-400 font-semibold uppercase">Total Facturas</p></div>
+      <p class="text-2xl font-bold text-gray-800" id="kpiTotal">—</p>
+    </div>
+    <div class="bg-white rounded-2xl shadow-md border border-gray-100 p-4">
+      <div class="flex items-center gap-2 mb-1"><div class="w-8 h-8 rounded-lg bg-green-100 flex items-center justify-center"><i class="fas fa-check-circle text-green-600 text-sm"></i></div><p class="text-xs text-gray-400 font-semibold uppercase">Cobrado</p></div>
+      <p class="text-2xl font-bold text-green-600" id="kpiPaid">—</p>
+    </div>
+    <div class="bg-white rounded-2xl shadow-md border border-gray-100 p-4">
+      <div class="flex items-center gap-2 mb-1"><div class="w-8 h-8 rounded-lg bg-yellow-100 flex items-center justify-center"><i class="fas fa-clock text-yellow-600 text-sm"></i></div><p class="text-xs text-gray-400 font-semibold uppercase">Pendiente</p></div>
+      <p class="text-2xl font-bold text-yellow-600" id="kpiPending">—</p>
+    </div>
+    <div class="bg-white rounded-2xl shadow-md border border-gray-100 p-4">
+      <div class="flex items-center gap-2 mb-1"><div class="w-8 h-8 rounded-lg bg-red-100 flex items-center justify-center"><i class="fas fa-exclamation-circle text-red-500 text-sm"></i></div><p class="text-xs text-gray-400 font-semibold uppercase">Vencido</p></div>
+      <p class="text-2xl font-bold text-red-500" id="kpiOverdue">—</p>
+    </div>
+  </div>
+
+  <!-- Filters -->
+  <div class="bg-white rounded-2xl shadow-md p-4 mb-6 border border-gray-100">
+    <div class="flex flex-col sm:flex-row gap-3">
+      <select id="statusFilter" class="rounded-lg border-gray-200 text-sm">
+        <option value="">📋 Todos los estados</option>
+        <option value="pending">⏳ Pendiente</option>
+        <option value="paid">✅ Pagada</option>
+        <option value="partial">💰 Parcial</option>
+        <option value="overdue">⚠️ Vencida</option>
+        <option value="cancelled">❌ Cancelada</option>
+      </select>
+      <select id="sortSelect" class="rounded-lg border-gray-200 text-sm">
+        <option value="created_at-DESC">📅 Más recientes</option>
+        <option value="total-DESC">💰 Mayor monto</option>
+        <option value="total-ASC">💰 Menor monto</option>
+        <option value="invoice_number-DESC">🔢 Número</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- Invoice List -->
+  <div id="invoiceList" class="space-y-3 mb-6">
+    <div class="text-center text-gray-400 py-16"><i class="fas fa-spinner fa-spin text-4xl mb-3 block text-gray-300"></i><p>Cargando facturas...</p></div>
+  </div>
+
+  <!-- Pagination -->
+  <div id="pagination" class="flex items-center justify-between bg-white rounded-2xl shadow-md p-4 border border-gray-100 hidden">
+    <p class="text-sm text-gray-500 font-medium" id="pageInfo"></p>
+    <div class="flex gap-1" id="pageButtons"></div>
+  </div>
+
+  <!-- Create Invoice Modal -->
+  <div id="modal" class="fixed inset-0 z-50 hidden items-center justify-center" style="background:rgba(0,0,0,.6);backdrop-filter:blur(6px);">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl mx-4 animate-scale-in overflow-hidden max-h-[92vh] overflow-y-auto">
+      <div class="bg-gradient-to-r from-teal-600 to-cyan-600 px-6 py-5 flex items-center justify-between">
+        <div class="flex items-center gap-3"><div class="w-10 h-10 bg-white bg-opacity-20 rounded-xl flex items-center justify-center"><i class="fas fa-file-invoice-dollar text-white text-lg"></i></div><h3 class="text-xl font-bold text-white" id="modalTitle">Nueva Factura</h3></div>
+        <button id="modalClose" class="w-9 h-9 rounded-lg bg-white bg-opacity-20 hover:bg-opacity-30 flex items-center justify-center text-white transition"><i class="fas fa-times"></i></button>
+      </div>
+      <form id="invoiceForm" class="p-6">
+        <input type="hidden" id="editId">
+
+        <!-- Cliente -->
+        <div class="mb-5">
+          <h4 class="text-sm font-bold text-gray-400 uppercase tracking-wider mb-3 flex items-center gap-2"><i class="fas fa-user text-teal-500"></i> Cliente</h4>
+          <div class="bg-gray-50 rounded-xl p-4 border border-gray-100">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1 block">Cliente *</label>
+                <select id="clientSelect" required class="rounded-lg border-gray-200 bg-white"></select>
+              </div>
+              <div>
+                <label class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1 block">Fecha</label>
+                <input type="date" id="invDate" class="rounded-lg border-gray-200">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Items -->
+        <div class="mb-5">
+          <h4 class="text-sm font-bold text-gray-400 uppercase tracking-wider mb-3 flex items-center gap-2"><i class="fas fa-list text-blue-500"></i> Conceptos</h4>
+          <div class="bg-gray-50 rounded-xl p-4 border border-gray-100">
+            <div id="itemsList" class="space-y-3 mb-3"></div>
+            <button type="button" id="addItemBtn" class="w-full py-2 border-2 border-dashed border-gray-300 rounded-lg text-sm text-gray-400 hover:text-teal-600 hover:border-teal-400 transition font-semibold">
+              <i class="fas fa-plus mr-1"></i> Agregar concepto
+            </button>
+          </div>
+        </div>
+
+        <!-- Totals -->
+        <div class="mb-5">
+          <div class="bg-gray-50 rounded-xl p-4 border border-gray-100 space-y-2">
+            <div class="flex justify-between text-sm"><span class="text-gray-500">Subtotal</span><span class="font-semibold text-gray-700" id="subtotalDisplay">$0.00</span></div>
+            <div class="flex justify-between text-sm items-center">
+              <span class="text-gray-500">IVA</span>
+              <div class="flex items-center gap-2">
+                <input type="number" id="taxRate" value="16" min="0" max="100" step="1" class="w-16 text-right text-sm rounded border-gray-200 py-1 px-2">
+                <span class="text-xs text-gray-400">%</span>
+                <span class="font-semibold text-gray-700" id="taxDisplay">$0.00</span>
+              </div>
+            </div>
+            <div class="flex justify-between text-base pt-2 border-t border-gray-200"><span class="font-bold text-gray-800">Total</span><span class="font-bold text-teal-600 text-lg" id="totalDisplay">$0.00</span></div>
+          </div>
+        </div>
+
+        <!-- Payment -->
+        <div class="mb-5">
+          <h4 class="text-sm font-bold text-gray-400 uppercase tracking-wider mb-3 flex items-center gap-2"><i class="fas fa-credit-card text-green-500"></i> Pago</h4>
+          <div class="bg-gray-50 rounded-xl p-4 border border-gray-100">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1 block">Estado</label>
+                <select id="invStatus" class="rounded-lg border-gray-200 bg-white">
+                  <option value="pending">⏳ Pendiente</option>
+                  <option value="paid">✅ Pagada</option>
+                  <option value="partial">💰 Parcial</option>
+                </select>
+              </div>
+              <div>
+                <label class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1 block">Método de pago</label>
+                <select id="paymentMethod" class="rounded-lg border-gray-200 bg-white">
+                  <option value="">— Seleccionar —</option>
+                  <option value="cash">💵 Efectivo</option>
+                  <option value="card">💳 Tarjeta</option>
+                  <option value="transfer">🏦 Transferencia</option>
+                  <option value="other">📋 Otro</option>
+                </select>
+              </div>
+            </div>
+            <div class="mt-3">
+              <label class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1 block">Notas</label>
+              <textarea id="invNotes" rows="2" class="resize-none rounded-lg border-gray-200" placeholder="Notas adicionales..."></textarea>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex gap-3">
+          <button type="submit" class="flex-1 btn btn-primary py-3 font-bold shadow-lg"><i class="fas fa-save"></i> Guardar Factura</button>
+          <button type="button" id="cancelBtn" class="btn btn-secondary py-3 px-6">Cancelar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Print View (hidden, for printing) -->
+  <div id="printView" class="hidden print-only">
+    <div id="printContent"></div>
+  </div>
+
+  <style>
+    @media print {
+      .sidebar, .sidebar-toggle, .sidebar-overlay, .main-content > *:not(.print-only) { display: none !important; }
+      .print-only { display: block !important; position: fixed; inset: 0; background: white; z-index: 9999; padding: 2rem; overflow: auto; }
+    }
+  </style>
+
+  <script>
+    import { loadClients } from '../lib/storage.js';
+
+    let allClients = [];
+    let currentPage = 1;
+    const perPage = 15;
+
+    const statusCfg = {
+      pending:   { label: 'Pendiente',  badge: 'bg-yellow-100 text-yellow-800', icon: 'fa-clock',           dot: 'bg-yellow-400' },
+      paid:      { label: 'Pagada',     badge: 'bg-green-100 text-green-800',   icon: 'fa-check-circle',    dot: 'bg-green-400' },
+      partial:   { label: 'Parcial',    badge: 'bg-blue-100 text-blue-800',     icon: 'fa-adjust',          dot: 'bg-blue-400' },
+      overdue:   { label: 'Vencida',    badge: 'bg-red-100 text-red-800',       icon: 'fa-exclamation-circle', dot: 'bg-red-400' },
+      cancelled: { label: 'Cancelada',  badge: 'bg-gray-100 text-gray-600',     icon: 'fa-times-circle',    dot: 'bg-gray-400' },
+    };
+    const payMethodLabels = { cash: '💵 Efectivo', card: '💳 Tarjeta', transfer: '🏦 Transferencia', other: '📋 Otro' };
+
+    async function init() {
+      const cRes = await loadClients({ limit: 9999 });
+      allClients = cRes.data || [];
+      document.getElementById('clientSelect').innerHTML = '<option value="">— Seleccionar cliente —</option>' + allClients.map(c => `<option value="${c.id}">${c.full_name}</option>`).join('');
+
+      loadStats();
+      fetchData();
+      addItemRow();
+    }
+
+    async function loadStats() {
+      const r = await fetch('/api/invoices?stats=true');
+      const data = await r.json();
+      document.getElementById('kpiTotal').textContent = `$${(data.total?.sum || 0).toLocaleString('es-MX', {minimumFractionDigits:2})}`;
+      const paid = data.byStatus?.find(s => s.status === 'paid');
+      const pending = data.byStatus?.find(s => s.status === 'pending');
+      const overdue = data.byStatus?.find(s => s.status === 'overdue');
+      document.getElementById('kpiPaid').textContent = `$${(paid?.sum || 0).toLocaleString('es-MX', {minimumFractionDigits:2})}`;
+      document.getElementById('kpiPending').textContent = `$${(pending?.sum || 0).toLocaleString('es-MX', {minimumFractionDigits:2})}`;
+      document.getElementById('kpiOverdue').textContent = `$${(overdue?.sum || 0).toLocaleString('es-MX', {minimumFractionDigits:2})}`;
+    }
+
+    async function fetchData() {
+      const status = document.getElementById('statusFilter').value || undefined;
+      const [sortBy, order] = document.getElementById('sortSelect').value.split('-');
+      const params = new URLSearchParams();
+      if (status) params.set('status', status);
+      params.set('sortBy', sortBy); params.set('order', order);
+      params.set('page', currentPage); params.set('limit', perPage);
+
+      const r = await fetch(`/api/invoices?${params}`);
+      const data = await r.json();
+      renderList(data.data || []);
+      renderPagination(data);
+    }
+
+    function renderList(invoices) {
+      const container = document.getElementById('invoiceList');
+      if (!invoices.length) {
+        container.innerHTML = '<div class="text-center text-gray-400 py-16"><i class="fas fa-file-invoice text-5xl mb-3 block text-gray-300"></i><p class="text-lg font-semibold">No hay facturas</p></div>';
+        return;
+      }
+
+      container.innerHTML = invoices.map(inv => {
+        const st = statusCfg[inv.status] || statusCfg.pending;
+        const items = JSON.parse(inv.items || '[]');
+        return `
+        <div class="bg-white rounded-2xl shadow-sm border border-gray-100 hover:shadow-md transition-all overflow-hidden">
+          <div class="flex flex-col sm:flex-row">
+            <div class="sm:w-32 bg-gray-50 p-4 flex sm:flex-col items-center justify-center border-b sm:border-b-0 sm:border-r border-gray-100 gap-2 sm:gap-1">
+              <div class="w-3 h-3 rounded-full ${st.dot}"></div>
+              <p class="text-xs font-bold text-gray-500">${inv.invoice_number}</p>
+              <p class="text-xs text-gray-400">${inv.date}</p>
+            </div>
+            <div class="flex-1 p-4">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2">
+                <div>
+                  <p class="font-bold text-gray-800">${inv.client_name || 'Cliente'}</p>
+                  <p class="text-xs text-gray-400">${items.length} concepto(s)${inv.payment_method ? ' • ' + (payMethodLabels[inv.payment_method] || inv.payment_method) : ''}</p>
+                </div>
+                <div class="flex items-center gap-3">
+                  <span class="text-lg font-bold text-teal-600">$${Number(inv.total).toLocaleString('es-MX', {minimumFractionDigits:2})}</span>
+                  <span class="px-2 py-0.5 rounded-full text-xs font-bold ${st.badge}"><i class="fas ${st.icon} mr-1"></i>${st.label}</span>
+                </div>
+              </div>
+              ${items.length ? `<div class="text-xs text-gray-400">${items.slice(0,3).map(i => i.description).join(', ')}${items.length > 3 ? '...' : ''}</div>` : ''}
+            </div>
+            <div class="flex sm:flex-col items-center justify-center gap-1 p-3 sm:border-l border-gray-100">
+              <button class="edit-btn w-8 h-8 rounded-lg bg-blue-50 text-blue-600 hover:bg-blue-100 flex items-center justify-center transition text-sm" data-id="${inv.id}" title="Editar"><i class="fas fa-edit"></i></button>
+              <button class="print-btn w-8 h-8 rounded-lg bg-gray-50 text-gray-500 hover:bg-gray-100 flex items-center justify-center transition text-sm" data-id="${inv.id}" title="Imprimir"><i class="fas fa-print"></i></button>
+              <button class="pay-btn w-8 h-8 rounded-lg bg-green-50 text-green-600 hover:bg-green-100 flex items-center justify-center transition text-sm ${inv.status === 'paid' ? 'hidden' : ''}" data-id="${inv.id}" title="Marcar pagada"><i class="fas fa-check"></i></button>
+              <button class="delete-btn w-8 h-8 rounded-lg bg-red-50 text-red-500 hover:bg-red-100 flex items-center justify-center transition text-sm" data-id="${inv.id}" title="Eliminar"><i class="fas fa-trash"></i></button>
+            </div>
+          </div>
+        </div>`;
+      }).join('');
+
+      container.querySelectorAll('.edit-btn').forEach(btn => btn.addEventListener('click', () => editInvoice(btn.dataset.id)));
+      container.querySelectorAll('.delete-btn').forEach(btn => btn.addEventListener('click', async () => {
+        if (!confirm('¿Eliminar esta factura?')) return;
+        await fetch(`/api/invoices/${btn.dataset.id}`, { method: 'DELETE' });
+        fetchData(); loadStats();
+      }));
+      container.querySelectorAll('.pay-btn').forEach(btn => btn.addEventListener('click', async () => {
+        if (!confirm('¿Marcar como pagada?')) return;
+        await fetch(`/api/invoices/${btn.dataset.id}`, { method: 'PUT', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ status: 'paid' }) });
+        fetchData(); loadStats();
+      }));
+      container.querySelectorAll('.print-btn').forEach(btn => btn.addEventListener('click', () => printInvoice(btn.dataset.id)));
+    }
+
+    function renderPagination(res) {
+      const pg = document.getElementById('pagination');
+      if (!res.totalPages || res.totalPages <= 1) { pg.classList.add('hidden'); return; }
+      pg.classList.remove('hidden');
+      document.getElementById('pageInfo').textContent = `${((res.page-1)*res.limit)+1}–${Math.min(res.page*res.limit, res.total)} de ${res.total}`;
+      const btns = document.getElementById('pageButtons');
+      let html = '';
+      for (let i = 1; i <= res.totalPages; i++) {
+        html += `<button class="pg px-3 py-1 rounded-lg text-sm font-bold ${i===res.page?'bg-teal-600 text-white':'text-gray-600 hover:bg-gray-100'} transition" data-p="${i}">${i}</button>`;
+      }
+      btns.innerHTML = html;
+      btns.querySelectorAll('.pg').forEach(b => b.addEventListener('click', () => { currentPage = parseInt(b.dataset.p); fetchData(); }));
+    }
+
+    // ── Items management ──
+    let itemIdCounter = 0;
+    function addItemRow(item = null) {
+      const id = itemIdCounter++;
+      const row = document.createElement('div');
+      row.className = 'item-row grid grid-cols-12 gap-2 items-end';
+      row.dataset.itemId = id;
+      row.innerHTML = `
+        <div class="col-span-6"><input type="text" class="item-desc rounded-lg border-gray-200 text-sm" placeholder="Descripción *" value="${item?.description || ''}" required></div>
+        <div class="col-span-2"><input type="number" class="item-qty rounded-lg border-gray-200 text-sm text-center" min="1" value="${item?.quantity || 1}" placeholder="Cant"></div>
+        <div class="col-span-3"><div class="relative"><span class="absolute left-2 top-1/2 -translate-y-1/2 text-gray-400 text-xs">$</span><input type="number" class="item-price pl-5 rounded-lg border-gray-200 text-sm" min="0" step="0.01" value="${item?.price || ''}" placeholder="Precio"></div></div>
+        <div class="col-span-1 flex items-center justify-center"><button type="button" class="remove-item w-7 h-7 rounded-lg bg-red-50 text-red-400 hover:text-red-600 hover:bg-red-100 flex items-center justify-center transition text-xs"><i class="fas fa-times"></i></button></div>`;
+      document.getElementById('itemsList').appendChild(row);
+      row.querySelector('.remove-item').addEventListener('click', () => { row.remove(); recalcTotals(); });
+      row.querySelectorAll('input').forEach(inp => inp.addEventListener('input', recalcTotals));
+    }
+
+    function recalcTotals() {
+      let subtotal = 0;
+      document.querySelectorAll('.item-row').forEach(row => {
+        const qty = parseFloat(row.querySelector('.item-qty').value) || 1;
+        const price = parseFloat(row.querySelector('.item-price').value) || 0;
+        subtotal += qty * price;
+      });
+      const taxRate = parseFloat(document.getElementById('taxRate').value) / 100 || 0;
+      const tax = subtotal * taxRate;
+      const total = subtotal + tax;
+      document.getElementById('subtotalDisplay').textContent = `$${subtotal.toFixed(2)}`;
+      document.getElementById('taxDisplay').textContent = `$${tax.toFixed(2)}`;
+      document.getElementById('totalDisplay').textContent = `$${total.toFixed(2)}`;
+    }
+
+    document.getElementById('addItemBtn').addEventListener('click', () => addItemRow());
+    document.getElementById('taxRate').addEventListener('input', recalcTotals);
+
+    // ── Modal ──
+    function openModal() { document.getElementById('modal').classList.remove('hidden'); document.getElementById('modal').classList.add('flex'); }
+    function closeModal() { document.getElementById('modal').classList.add('hidden'); document.getElementById('modal').classList.remove('flex'); document.getElementById('invoiceForm').reset(); document.getElementById('itemsList').innerHTML = ''; document.getElementById('editId').value = ''; addItemRow(); recalcTotals(); }
+
+    document.getElementById('addBtn').addEventListener('click', () => { document.getElementById('invDate').value = new Date().toISOString().split('T')[0]; openModal(); });
+    document.getElementById('modalClose').addEventListener('click', closeModal);
+    document.getElementById('cancelBtn').addEventListener('click', closeModal);
+    document.getElementById('modal').addEventListener('click', (e) => { if (e.target === e.currentTarget) closeModal(); });
+
+    async function editInvoice(id) {
+      const r = await fetch(`/api/invoices/${id}`);
+      const inv = await r.json();
+      document.getElementById('editId').value = inv.id;
+      document.getElementById('modalTitle').textContent = `Editar — ${inv.invoice_number}`;
+      document.getElementById('clientSelect').value = inv.client_id;
+      document.getElementById('invDate').value = inv.date;
+      document.getElementById('invStatus').value = inv.status;
+      document.getElementById('paymentMethod').value = inv.payment_method;
+      document.getElementById('invNotes').value = inv.notes;
+      document.getElementById('taxRate').value = (inv.tax_rate * 100).toFixed(0);
+      document.getElementById('itemsList').innerHTML = '';
+      const items = JSON.parse(inv.items || '[]');
+      items.forEach(i => addItemRow(i));
+      if (!items.length) addItemRow();
+      recalcTotals();
+      openModal();
+    }
+
+    document.getElementById('invoiceForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const items = [];
+      document.querySelectorAll('.item-row').forEach(row => {
+        const desc = row.querySelector('.item-desc').value.trim();
+        const qty = parseFloat(row.querySelector('.item-qty').value) || 1;
+        const price = parseFloat(row.querySelector('.item-price').value) || 0;
+        if (desc) items.push({ description: desc, quantity: qty, price });
+      });
+      if (!items.length) { alert('Agrega al menos un concepto'); return; }
+
+      const data = {
+        clientId: document.getElementById('clientSelect').value,
+        date: document.getElementById('invDate').value || new Date().toISOString().split('T')[0],
+        items,
+        taxRate: parseFloat(document.getElementById('taxRate').value) / 100,
+        status: document.getElementById('invStatus').value,
+        paymentMethod: document.getElementById('paymentMethod').value,
+        notes: document.getElementById('invNotes').value,
+      };
+
+      const editId = document.getElementById('editId').value;
+      if (editId) {
+        await fetch(`/api/invoices/${editId}`, { method: 'PUT', headers: {'Content-Type':'application/json'}, body: JSON.stringify(data) });
+      } else {
+        await fetch('/api/invoices', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(data) });
+      }
+      closeModal(); fetchData(); loadStats();
+    });
+
+    // ── Print ──
+    async function printInvoice(id) {
+      const r = await fetch(`/api/invoices/${id}`);
+      const inv = await r.json();
+      const items = JSON.parse(inv.items || '[]');
+      const st = statusCfg[inv.status] || statusCfg.pending;
+
+      document.getElementById('printContent').innerHTML = `
+        <div style="max-width:700px;margin:0 auto;font-family:Inter,sans-serif;">
+          <div style="display:flex;justify-content:space-between;align-items:start;margin-bottom:2rem;">
+            <div><h1 style="font-size:1.5rem;font-weight:800;color:#0d9488;">🐾 VetCare Pro</h1><p style="color:#6b7280;font-size:0.85rem;">Sistema Veterinario</p></div>
+            <div style="text-align:right;"><h2 style="font-size:1.2rem;font-weight:700;">FACTURA</h2><p style="color:#6b7280;">${inv.invoice_number}</p><p style="color:#6b7280;font-size:0.85rem;">${inv.date}</p></div>
+          </div>
+          <div style="background:#f9fafb;padding:1rem;border-radius:0.5rem;margin-bottom:1.5rem;">
+            <p style="font-weight:600;">Cliente: ${inv.client_name}</p>
+            ${inv.client_email ? `<p style="color:#6b7280;font-size:0.85rem;">${inv.client_email}</p>` : ''}
+          </div>
+          <table style="width:100%;border-collapse:collapse;margin-bottom:1.5rem;">
+            <thead><tr style="border-bottom:2px solid #e5e7eb;"><th style="text-align:left;padding:0.5rem;font-size:0.8rem;color:#6b7280;">Concepto</th><th style="text-align:center;padding:0.5rem;font-size:0.8rem;color:#6b7280;">Cant</th><th style="text-align:right;padding:0.5rem;font-size:0.8rem;color:#6b7280;">Precio</th><th style="text-align:right;padding:0.5rem;font-size:0.8rem;color:#6b7280;">Total</th></tr></thead>
+            <tbody>${items.map(i => `<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:0.5rem;">${i.description}</td><td style="text-align:center;padding:0.5rem;">${i.quantity}</td><td style="text-align:right;padding:0.5rem;">$${Number(i.price).toFixed(2)}</td><td style="text-align:right;padding:0.5rem;font-weight:600;">$${(i.quantity * i.price).toFixed(2)}</td></tr>`).join('')}</tbody>
+          </table>
+          <div style="text-align:right;space-y:0.25rem;">
+            <p>Subtotal: <strong>$${Number(inv.subtotal).toFixed(2)}</strong></p>
+            <p>IVA (${(inv.tax_rate*100).toFixed(0)}%): <strong>$${Number(inv.tax).toFixed(2)}</strong></p>
+            <p style="font-size:1.2rem;font-weight:800;color:#0d9488;margin-top:0.5rem;">Total: $${Number(inv.total).toFixed(2)}</p>
+          </div>
+          ${inv.notes ? `<div style="margin-top:1.5rem;padding:0.75rem;background:#f9fafb;border-radius:0.5rem;font-size:0.85rem;color:#6b7280;"><strong>Notas:</strong> ${inv.notes}</div>` : ''}
+        </div>`;
+      document.getElementById('printView').classList.remove('hidden');
+      setTimeout(() => { window.print(); document.getElementById('printView').classList.add('hidden'); }, 100);
+    }
+
+    document.getElementById('statusFilter').addEventListener('change', () => { currentPage = 1; fetchData(); });
+    document.getElementById('sortSelect').addEventListener('change', () => { currentPage = 1; fetchData(); });
+
+    init();
+  </script>
+</DashboardLayout>

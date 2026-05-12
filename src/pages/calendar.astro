@@ -1,0 +1,303 @@
+---
+import DashboardLayout from '../layouts/DashboardLayout.astro';
+---
+
+<DashboardLayout title="Calendario" activePage="appointments">
+  <!-- Header -->
+  <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
+    <h1 class="text-3xl font-bold text-gray-800">
+      <i class="fas fa-calendar text-indigo-600 mr-2"></i>Calendario de Citas
+    </h1>
+    <div class="flex gap-2">
+      <a href="/appointments" class="btn btn-secondary text-sm"><i class="fas fa-list"></i> Vista Lista</a>
+      <button id="addBtn" class="btn btn-primary shadow-lg text-sm"><i class="fas fa-plus"></i> Nueva Cita</button>
+    </div>
+  </div>
+
+  <!-- Month navigation -->
+  <div class="bg-white rounded-2xl shadow-md border border-gray-100 overflow-hidden mb-6">
+    <div class="flex items-center justify-between px-6 py-4 bg-gradient-to-r from-indigo-600 to-purple-600 text-white">
+      <button id="prevMonth" class="w-10 h-10 rounded-xl bg-white bg-opacity-20 hover:bg-opacity-30 flex items-center justify-center transition"><i class="fas fa-chevron-left"></i></button>
+      <h2 class="text-xl font-bold" id="monthLabel"></h2>
+      <button id="nextMonth" class="w-10 h-10 rounded-xl bg-white bg-opacity-20 hover:bg-opacity-30 flex items-center justify-center transition"><i class="fas fa-chevron-right"></i></button>
+    </div>
+
+    <!-- Week day headers -->
+    <div class="grid grid-cols-7 border-b border-gray-100">
+      <div class="py-3 text-center text-xs font-bold text-gray-400 uppercase">Dom</div>
+      <div class="py-3 text-center text-xs font-bold text-gray-400 uppercase">Lun</div>
+      <div class="py-3 text-center text-xs font-bold text-gray-400 uppercase">Mar</div>
+      <div class="py-3 text-center text-xs font-bold text-gray-400 uppercase">Mié</div>
+      <div class="py-3 text-center text-xs font-bold text-gray-400 uppercase">Jue</div>
+      <div class="py-3 text-center text-xs font-bold text-gray-400 uppercase">Vie</div>
+      <div class="py-3 text-center text-xs font-bold text-gray-400 uppercase">Sáb</div>
+    </div>
+
+    <!-- Calendar grid -->
+    <div id="calendarGrid" class="grid grid-cols-7"></div>
+  </div>
+
+  <!-- Day Detail panel -->
+  <div id="dayPanel" class="bg-white rounded-2xl shadow-md border border-gray-100 p-6 hidden">
+    <div class="flex items-center justify-between mb-4">
+      <h3 class="text-lg font-bold text-gray-800" id="dayPanelTitle"></h3>
+      <button id="closeDayPanel" class="text-gray-400 hover:text-gray-600 transition"><i class="fas fa-times"></i></button>
+    </div>
+    <div id="dayAppts" class="space-y-3"></div>
+  </div>
+
+  <!-- Quick Add Modal -->
+  <div id="modal" class="fixed inset-0 z-50 hidden items-center justify-center" style="background:rgba(0,0,0,.6);backdrop-filter:blur(6px);">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg mx-4 animate-scale-in overflow-hidden max-h-[92vh] overflow-y-auto">
+      <div class="bg-gradient-to-r from-indigo-600 to-purple-600 px-6 py-5 flex items-center justify-between">
+        <div class="flex items-center gap-3"><div class="w-10 h-10 bg-white bg-opacity-20 rounded-xl flex items-center justify-center"><i class="fas fa-calendar-plus text-white text-lg"></i></div><h3 class="text-xl font-bold text-white">Nueva Cita</h3></div>
+        <button id="modalClose" class="w-9 h-9 rounded-lg bg-white bg-opacity-20 hover:bg-opacity-30 flex items-center justify-center text-white transition"><i class="fas fa-times"></i></button>
+      </div>
+      <form id="apptForm" class="p-6 space-y-4">
+        <div class="bg-gray-50 rounded-xl p-4 space-y-4 border border-gray-100">
+          <div class="grid grid-cols-2 gap-4">
+            <div>
+              <label class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1 block">Cliente *</label>
+              <select id="clientSelect" required class="rounded-lg border-gray-200 bg-white"></select>
+            </div>
+            <div>
+              <label class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1 block">Mascota *</label>
+              <select id="petSelect" required class="rounded-lg border-gray-200 bg-white"><option value="">Selecciona cliente</option></select>
+            </div>
+          </div>
+          <div>
+            <label class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1 block">Veterinario *</label>
+            <select id="vetSelect" required class="rounded-lg border-gray-200 bg-white"></select>
+          </div>
+          <div class="grid grid-cols-2 gap-4">
+            <div>
+              <label class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1 block">Fecha *</label>
+              <input type="date" id="apptDate" required class="rounded-lg border-gray-200">
+            </div>
+            <div>
+              <label class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1 block">Hora *</label>
+              <input type="time" id="apptTime" required class="rounded-lg border-gray-200">
+            </div>
+          </div>
+          <div>
+            <label class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1 block">Motivo</label>
+            <input type="text" id="reason" placeholder="Consulta, vacunación, cirugía..." class="rounded-lg border-gray-200">
+          </div>
+        </div>
+        <div class="flex gap-3">
+          <button type="submit" class="flex-1 btn btn-primary py-3 font-bold shadow-lg"><i class="fas fa-save"></i> Crear Cita</button>
+          <button type="button" id="cancelBtn" class="btn btn-secondary py-3 px-6">Cancelar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <style>
+    .cal-day {
+      min-height: 100px;
+      border-right: 1px solid #f1f5f9;
+      border-bottom: 1px solid #f1f5f9;
+      padding: 0.5rem;
+      cursor: pointer;
+      transition: background 0.15s;
+      position: relative;
+    }
+    .cal-day:hover { background: #f8fafc; }
+    .cal-day.today { background: #ede9fe; }
+    .cal-day.other-month { background: #fafafa; }
+    .cal-day.other-month .day-num { color: #d1d5db; }
+    .day-num { font-size: 0.85rem; font-weight: 700; color: #374151; margin-bottom: 4px; }
+    .today .day-num { color: #7c3aed; }
+    .cal-dot { width: 100%; padding: 2px 6px; border-radius: 4px; font-size: 0.65rem; font-weight: 600; margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.4; }
+    .dot-pending   { background: #fef3c7; color: #92400e; }
+    .dot-confirmed { background: #dbeafe; color: #1e40af; }
+    .dot-completed { background: #d1fae5; color: #065f46; }
+    .dot-cancelled { background: #fee2e2; color: #991b1b; }
+    .cal-more { font-size: 0.6rem; color: #9ca3af; font-weight: 600; text-align: center; }
+
+    @media (max-width: 767px) {
+      .cal-day { min-height: 60px; padding: 0.25rem; }
+      .day-num { font-size: 0.7rem; }
+      .cal-dot { font-size: 0.5rem; padding: 1px 3px; }
+    }
+  </style>
+
+  <script>
+    import { loadAppointments, createAppointment, loadClients, loadPets, loadVeterinarians } from '../lib/storage.js';
+
+    let currentDate = new Date();
+    let allAppts = [];
+    let allClients = [];
+    let allPets = [];
+    let allVets = [];
+
+    const months = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+
+    async function init() {
+      const [cRes, pRes, vRes] = await Promise.all([
+        loadClients({ limit: 9999 }),
+        loadPets({ limit: 9999 }),
+        loadVeterinarians(),
+      ]);
+      allClients = cRes.data || [];
+      allPets = pRes.data || [];
+      allVets = vRes;
+
+      document.getElementById('clientSelect').innerHTML = '<option value="">— Cliente —</option>' + allClients.map(c => `<option value="${c.id}">${c.full_name}</option>`).join('');
+      document.getElementById('vetSelect').innerHTML = '<option value="">— Veterinario —</option>' + allVets.map(v => `<option value="${v.id}">${v.fullName || v.full_name}</option>`).join('');
+
+      document.getElementById('clientSelect').addEventListener('change', (e) => {
+        const pets = allPets.filter(p => p.client_id === e.target.value);
+        document.getElementById('petSelect').innerHTML = '<option value="">— Mascota —</option>' + pets.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
+      });
+
+      await loadMonth();
+    }
+
+    async function loadMonth() {
+      const result = await loadAppointments();
+      allAppts = Array.isArray(result) ? result : (result.data || []);
+      renderCalendar();
+    }
+
+    function renderCalendar() {
+      const year = currentDate.getFullYear();
+      const month = currentDate.getMonth();
+      document.getElementById('monthLabel').textContent = `${months[month]} ${year}`;
+
+      const firstDay = new Date(year, month, 1).getDay();
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+      const daysInPrev = new Date(year, month, 0).getDate();
+      const today = new Date();
+      const todayStr = today.toISOString().split('T')[0];
+
+      let html = '';
+      // previous month padding
+      for (let i = firstDay - 1; i >= 0; i--) {
+        const d = daysInPrev - i;
+        html += `<div class="cal-day other-month"><div class="day-num">${d}</div></div>`;
+      }
+      // current month
+      for (let d = 1; d <= daysInMonth; d++) {
+        const dateStr = `${year}-${String(month+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+        const isToday = dateStr === todayStr;
+        const dayAppts = allAppts.filter(a => a.date === dateStr);
+
+        let dotsHtml = '';
+        const maxShow = window.innerWidth < 768 ? 1 : 3;
+        dayAppts.slice(0, maxShow).forEach(a => {
+          const pet = allPets.find(p => p.id === a.pet_id);
+          dotsHtml += `<div class="cal-dot dot-${a.status}">${a.time} ${pet?.name || ''}</div>`;
+        });
+        if (dayAppts.length > maxShow) {
+          dotsHtml += `<div class="cal-more">+${dayAppts.length - maxShow} más</div>`;
+        }
+
+        html += `<div class="cal-day ${isToday ? 'today' : ''}" data-date="${dateStr}"><div class="day-num">${d}</div>${dotsHtml}</div>`;
+      }
+      // next month padding
+      const totalCells = firstDay + daysInMonth;
+      const remaining = totalCells % 7 === 0 ? 0 : 7 - (totalCells % 7);
+      for (let d = 1; d <= remaining; d++) {
+        html += `<div class="cal-day other-month"><div class="day-num">${d}</div></div>`;
+      }
+
+      document.getElementById('calendarGrid').innerHTML = html;
+
+      // Click handlers
+      document.querySelectorAll('.cal-day:not(.other-month)').forEach(cell => {
+        cell.addEventListener('click', () => showDayPanel(cell.dataset.date));
+      });
+    }
+
+    function showDayPanel(dateStr) {
+      const panel = document.getElementById('dayPanel');
+      panel.classList.remove('hidden');
+      const dateObj = new Date(dateStr + 'T12:00');
+      document.getElementById('dayPanelTitle').textContent = dateObj.toLocaleDateString('es-ES', { weekday:'long', day:'numeric', month:'long', year:'numeric' });
+
+      const dayAppts = allAppts.filter(a => a.date === dateStr);
+      const container = document.getElementById('dayAppts');
+
+      if (!dayAppts.length) {
+        container.innerHTML = `<div class="text-center text-gray-400 py-8"><i class="fas fa-calendar-day text-3xl mb-2 block text-gray-300"></i><p>No hay citas este día</p><button class="add-day-btn mt-3 btn btn-primary text-sm" data-date="${dateStr}"><i class="fas fa-plus"></i> Agendar cita</button></div>`;
+        container.querySelector('.add-day-btn')?.addEventListener('click', () => { document.getElementById('apptDate').value = dateStr; openModal(); });
+        return;
+      }
+
+      const statusCfg = {
+        pending:   { label:'Pendiente',  badge:'bg-yellow-100 text-yellow-800', icon:'fa-clock' },
+        confirmed: { label:'Confirmada', badge:'bg-blue-100 text-blue-800',     icon:'fa-check-circle' },
+        completed: { label:'Completada', badge:'bg-green-100 text-green-800',   icon:'fa-flag-checkered' },
+        cancelled: { label:'Cancelada',  badge:'bg-red-100 text-red-800',       icon:'fa-times-circle' },
+      };
+
+      container.innerHTML = dayAppts.sort((a,b) => (a.time||'').localeCompare(b.time||'')).map(a => {
+        const client = allClients.find(c => c.id === a.client_id);
+        const pet = allPets.find(p => p.id === a.pet_id);
+        const vet = allVets.find(v => v.id === a.vet_id);
+        const st = statusCfg[a.status] || statusCfg.pending;
+        return `
+        <div class="flex items-center gap-4 p-4 bg-gray-50 rounded-xl hover:bg-gray-100 transition border border-gray-100">
+          <div class="text-center flex-shrink-0">
+            <p class="text-lg font-bold text-indigo-600">${a.time || '—'}</p>
+          </div>
+          <div class="flex-1 min-w-0">
+            <p class="font-semibold text-gray-800">${client?.full_name || 'Cliente'} — ${pet?.name || 'Mascota'}</p>
+            <p class="text-sm text-gray-500"><i class="fas fa-user-md text-xs mr-1"></i>${vet?.fullName || vet?.full_name || 'Vet'}</p>
+            ${a.reason ? `<p class="text-xs text-gray-400 mt-0.5">${a.reason}</p>` : ''}
+          </div>
+          <span class="px-3 py-1 rounded-full text-xs font-bold ${st.badge} flex-shrink-0"><i class="fas ${st.icon} mr-1"></i>${st.label}</span>
+        </div>`;
+      }).join('');
+
+      panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    // ── Modal ──
+    function openModal() {
+      document.getElementById('modal').classList.remove('hidden');
+      document.getElementById('modal').classList.add('flex');
+    }
+    function closeModal() {
+      document.getElementById('modal').classList.add('hidden');
+      document.getElementById('modal').classList.remove('flex');
+      document.getElementById('apptForm').reset();
+    }
+
+    document.getElementById('addBtn').addEventListener('click', () => {
+      document.getElementById('apptDate').value = new Date().toISOString().split('T')[0];
+      openModal();
+    });
+    document.getElementById('modalClose').addEventListener('click', closeModal);
+    document.getElementById('cancelBtn').addEventListener('click', closeModal);
+    document.getElementById('modal').addEventListener('click', (e) => { if (e.target === e.currentTarget) closeModal(); });
+
+    document.getElementById('apptForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const data = {
+        clientId: document.getElementById('clientSelect').value,
+        petId:    document.getElementById('petSelect').value,
+        vetId:    document.getElementById('vetSelect').value,
+        date:     document.getElementById('apptDate').value,
+        time:     document.getElementById('apptTime').value,
+        reason:   document.getElementById('reason').value,
+        status:   'pending',
+      };
+      if (!data.clientId || !data.petId || !data.vetId) { alert('Selecciona cliente, mascota y veterinario'); return; }
+      const result = await createAppointment(data);
+      if (!result) { alert('Error: puede haber un conflicto de horario'); return; }
+      closeModal();
+      await loadMonth();
+      showDayPanel(data.date);
+    });
+
+    document.getElementById('closeDayPanel').addEventListener('click', () => document.getElementById('dayPanel').classList.add('hidden'));
+
+    // ── Nav ──
+    document.getElementById('prevMonth').addEventListener('click', () => { currentDate.setMonth(currentDate.getMonth() - 1); renderCalendar(); });
+    document.getElementById('nextMonth').addEventListener('click', () => { currentDate.setMonth(currentDate.getMonth() + 1); renderCalendar(); });
+
+    init();
+  </script>
+</DashboardLayout>

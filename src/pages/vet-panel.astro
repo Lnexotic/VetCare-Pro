@@ -1,0 +1,330 @@
+---
+import DashboardLayout from '../layouts/DashboardLayout.astro';
+---
+
+<DashboardLayout title="Mi Panel" activePage="vet-panel">
+  <!-- Header -->
+  <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
+    <h1 class="text-3xl font-bold text-gray-800">
+      <i class="fas fa-stethoscope text-indigo-600 mr-2"></i>Mi Panel
+    </h1>
+    <div class="flex gap-2 items-center">
+      <select id="filterStatus" class="rounded-lg border-gray-200 text-sm">
+        <option value="upcoming">📅 Próximas</option>
+        <option value="all">📋 Todas</option>
+        <option value="pending">⏳ Pendientes</option>
+        <option value="confirmed">✅ Confirmadas</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- Today's Appointments -->
+  <div class="bg-white rounded-2xl shadow-md border border-indigo-100 overflow-hidden mb-6">
+    <div class="bg-gradient-to-r from-indigo-600 to-purple-600 px-6 py-4 flex items-center justify-between">
+      <h2 class="text-white font-bold flex items-center gap-2"><i class="fas fa-calendar-day"></i> Citas de Hoy</h2>
+      <span id="todayCount" class="bg-white bg-opacity-20 text-white text-sm font-bold px-3 py-1 rounded-full">0</span>
+    </div>
+    <div id="todayList" class="p-4">
+      <div class="text-center text-gray-400 py-6"><i class="fas fa-spinner fa-spin text-2xl mb-2 block"></i>Cargando...</div>
+    </div>
+  </div>
+
+  <!-- Upcoming Appointments -->
+  <div class="bg-white rounded-2xl shadow-md border border-gray-100 overflow-hidden">
+    <div class="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
+      <h2 class="font-bold text-gray-800 flex items-center gap-2"><i class="fas fa-clock text-purple-500"></i> Próximas Citas</h2>
+      <span id="upcomingCount" class="bg-purple-100 text-purple-700 text-sm font-bold px-3 py-1 rounded-full">0</span>
+    </div>
+    <div id="upcomingList" class="p-4">
+      <div class="text-center text-gray-400 py-6"><i class="fas fa-spinner fa-spin text-2xl mb-2 block"></i>Cargando...</div>
+    </div>
+  </div>
+
+  <!-- Cancel Modal -->
+  <div id="cancelModal" class="fixed inset-0 z-[60] hidden items-center justify-center" style="background:rgba(0,0,0,.6);backdrop-filter:blur(6px);">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md mx-4 animate-scale-in overflow-hidden">
+      <div class="bg-gradient-to-r from-red-500 to-pink-600 px-6 py-5 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 bg-white bg-opacity-20 rounded-xl flex items-center justify-center"><i class="fas fa-times-circle text-white text-lg"></i></div>
+          <h3 class="text-xl font-bold text-white">Cancelar Cita</h3>
+        </div>
+        <button id="cancelModalClose" class="w-9 h-9 rounded-lg bg-white bg-opacity-20 hover:bg-opacity-30 flex items-center justify-center text-white transition"><i class="fas fa-times"></i></button>
+      </div>
+      <div class="p-6">
+        <div class="bg-red-50 rounded-xl p-4 mb-4 border border-red-100">
+          <p class="font-semibold text-red-800 text-sm" id="cancelApptInfo"></p>
+          <p class="text-xs text-red-600">Esta acción cancelará la cita</p>
+        </div>
+        <div class="mb-4">
+          <label for="cancelReason" class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2 block">
+            <i class="fas fa-comment-dots mr-1"></i> Motivo de cancelación *
+          </label>
+          <textarea id="cancelReason" required rows="3" placeholder="Ej: No podré atender ese día, emergencia personal..." class="rounded-lg border-gray-200 resize-none w-full"></textarea>
+        </div>
+        <div class="flex gap-3">
+          <button id="confirmCancelBtn" class="flex-1 btn bg-gradient-to-r from-red-500 to-pink-600 text-white py-3 font-bold shadow-lg hover:shadow-xl">
+            <i class="fas fa-times-circle"></i> Confirmar Cancelación
+          </button>
+          <button id="cancelCancelBtn" class="btn btn-secondary py-3 px-6">Volver</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reschedule Request Modal -->
+  <div id="rescheduleModal" class="fixed inset-0 z-[60] hidden items-center justify-center" style="background:rgba(0,0,0,.6);backdrop-filter:blur(6px);">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md mx-4 animate-scale-in overflow-hidden">
+      <div class="bg-gradient-to-r from-amber-500 to-orange-600 px-6 py-5 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 bg-white bg-opacity-20 rounded-xl flex items-center justify-center"><i class="fas fa-calendar-alt text-white text-lg"></i></div>
+          <h3 class="text-xl font-bold text-white">Solicitar Reagendamiento</h3>
+        </div>
+        <button id="rescheduleModalClose" class="w-9 h-9 rounded-lg bg-white bg-opacity-20 hover:bg-opacity-30 flex items-center justify-center text-white transition"><i class="fas fa-times"></i></button>
+      </div>
+      <div class="p-6">
+        <div class="bg-amber-50 rounded-xl p-4 mb-4 border border-amber-100">
+          <p class="font-semibold text-amber-800 text-sm" id="rescheduleApptInfo"></p>
+          <p class="text-xs text-amber-600">La secretaria recibirá esta solicitud y podrá reagendar la cita</p>
+        </div>
+        <div class="mb-4">
+          <label for="rescheduleReason" class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2 block">
+            <i class="fas fa-comment-dots mr-1"></i> Instrucciones para la secretaria *
+          </label>
+          <textarea id="rescheduleReason" required rows="3" placeholder="Ej: Mover al jueves a las 2pm, reagendar para la semana siguiente..." class="rounded-lg border-gray-200 resize-none w-full"></textarea>
+        </div>
+        <div class="flex gap-3">
+          <button id="confirmRescheduleBtn" class="flex-1 btn bg-gradient-to-r from-amber-500 to-orange-600 text-white py-3 font-bold shadow-lg hover:shadow-xl">
+            <i class="fas fa-paper-plane"></i> Enviar Solicitud
+          </button>
+          <button id="cancelRescheduleBtn" class="btn btn-secondary py-3 px-6">Volver</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    import { loadSession, loadAppointments, loadClients, loadPets, loadVeterinarians, updateAppointment } from '../lib/storage.js';
+
+    const session = loadSession();
+    if (session?.role !== 'veterinarian') {
+      window.location.href = '/dashboard';
+    }
+
+    let allAppts = [], allClients = [], allPets = [], allVets = [], myVetId = null;
+
+    const statusCfg = {
+      pending:   { label: 'Pendiente',  icon: 'fa-clock',        badge: 'bg-yellow-100 text-yellow-800', dot: 'bg-yellow-400' },
+      confirmed: { label: 'Confirmada', icon: 'fa-check-circle', badge: 'bg-blue-100 text-blue-800',     dot: 'bg-blue-400' },
+      completed: { label: 'Completada', icon: 'fa-flag-checkered', badge: 'bg-green-100 text-green-800', dot: 'bg-green-400' },
+      cancelled: { label: 'Cancelada',  icon: 'fa-times-circle', badge: 'bg-red-100 text-red-800',       dot: 'bg-red-400' },
+    };
+
+    async function init() {
+      const [cRes, pRes, vRes] = await Promise.all([
+        loadClients({ limit: 9999 }),
+        loadPets({ limit: 9999 }),
+        loadVeterinarians(),
+      ]);
+      allClients = cRes.data || [];
+      allPets = pRes.data || [];
+      allVets = vRes;
+
+      const myVet = allVets.find(v => v.user_id === session.id);
+      myVetId = myVet?.id;
+      if (!myVetId) {
+        document.getElementById('todayList').innerHTML = '<div class="text-center text-red-400 py-6"><i class="fas fa-exclamation-triangle text-3xl mb-2 block"></i><p>No se encontró tu perfil de veterinario</p></div>';
+        document.getElementById('upcomingList').innerHTML = '';
+        return;
+      }
+
+      fetchData();
+    }
+
+    async function fetchData() {
+      const result = await loadAppointments({ vetId: myVetId });
+      allAppts = Array.isArray(result) ? result : (result.data || []);
+      render();
+    }
+
+    function render() {
+      const today = new Date().toISOString().split('T')[0];
+      const filter = document.getElementById('filterStatus').value;
+
+      let myAppts = allAppts;
+      if (filter === 'upcoming') {
+        myAppts = myAppts.filter(a => a.date >= today && a.status !== 'cancelled');
+      } else if (filter === 'pending') {
+        myAppts = myAppts.filter(a => a.status === 'pending');
+      } else if (filter === 'confirmed') {
+        myAppts = myAppts.filter(a => a.status === 'confirmed');
+      }
+
+      const todayAppts = myAppts.filter(a => a.date === today).sort((a, b) => (a.time || '').localeCompare(b.time || ''));
+      const futureAppts = myAppts.filter(a => a.date > today).sort((a, b) => a.date === b.date ? (a.time || '').localeCompare(b.time || '') : a.date.localeCompare(b.date));
+
+      document.getElementById('todayCount').textContent = todayAppts.length;
+      document.getElementById('upcomingCount').textContent = futureAppts.length;
+
+      renderList('todayList', todayAppts, 'No tienes citas hoy', true);
+      renderList('upcomingList', futureAppts, 'No tienes citas próximas');
+    }
+
+    function renderList(containerId, appts, emptyMsg, isToday = false) {
+      const container = document.getElementById(containerId);
+      if (!appts.length) {
+        container.innerHTML = `<div class="text-center text-gray-400 py-8"><i class="fas fa-calendar-check text-4xl mb-2 block text-gray-300"></i><p class="font-semibold">${emptyMsg}</p></div>`;
+        return;
+      }
+
+      container.innerHTML = '<div class="space-y-3">' + appts.map(a => {
+        const client = allClients.find(c => c.id === a.client_id);
+        const pet = allPets.find(p => p.id === a.pet_id);
+        const st = statusCfg[a.status] || statusCfg.pending;
+        const dateDisplay = a.date ? new Date(a.date + 'T12:00').toLocaleDateString('es-ES', { weekday: 'short', day: '2-digit', month: 'short' }) : '—';
+        const canAct = a.status === 'pending' || a.status === 'confirmed';
+        const hasRescheduleReq = a.vet_reschedule_request && a.vet_reschedule_request.trim();
+
+        return `
+        <div class="flex items-center gap-4 p-4 bg-gray-50 rounded-xl border border-gray-100 hover:shadow-md transition-all duration-300">
+          <div class="text-center flex-shrink-0 w-16">
+            ${isToday ? '' : `<p class="text-xs font-bold text-gray-400">${dateDisplay}</p>`}
+            <p class="text-lg font-bold text-indigo-600">${a.time || '—'}</p>
+            <p class="text-[10px] text-gray-400">${a.duration || 30} min</p>
+          </div>
+          <div class="flex-1 min-w-0">
+            <p class="font-semibold text-gray-800">${client?.full_name || 'Cliente'} — <span class="text-gray-600">${pet?.name || 'Mascota'}</span> <span class="text-xs text-gray-400">(${pet?.species || ''})</span></p>
+            ${a.reason ? `<p class="text-sm text-gray-500 mt-0.5"><i class="fas fa-stethoscope text-xs mr-1"></i>${a.reason}</p>` : ''}
+            ${hasRescheduleReq ? `<div class="mt-1 px-2 py-1 bg-amber-50 rounded-lg border border-amber-200 text-xs text-amber-700"><i class="fas fa-clock mr-1"></i><strong>Reagendamiento solicitado:</strong> ${a.vet_reschedule_request}</div>` : ''}
+            ${a.status === 'cancelled' && a.cancellation_reason ? `<div class="mt-1 px-2 py-1 bg-red-50 rounded-lg border border-red-100 text-xs text-red-600"><i class="fas fa-comment-dots mr-1"></i>${a.cancellation_reason}</div>` : ''}
+          </div>
+          <div class="flex items-center gap-2 flex-shrink-0">
+            <span class="px-3 py-1 rounded-full text-xs font-bold ${st.badge} inline-flex items-center gap-1">
+              <i class="fas ${st.icon} text-[10px]"></i> ${st.label}
+            </span>
+            ${canAct ? `
+              <button class="reschedule-btn w-9 h-9 rounded-lg bg-amber-50 text-amber-600 hover:bg-amber-100 flex items-center justify-center transition" data-id="${a.id}" title="Solicitar reagendamiento"><i class="fas fa-calendar-alt"></i></button>
+              <button class="cancel-btn w-9 h-9 rounded-lg bg-red-50 text-red-500 hover:bg-red-100 flex items-center justify-center transition" data-id="${a.id}" title="Cancelar cita"><i class="fas fa-ban"></i></button>
+            ` : ''}
+          </div>
+        </div>`;
+      }).join('') + '</div>';
+
+      // Event listeners
+      container.querySelectorAll('.cancel-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const a = appts.find(x => x.id === btn.dataset.id);
+          if (a) openCancelModal(a);
+        });
+      });
+      container.querySelectorAll('.reschedule-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const a = appts.find(x => x.id === btn.dataset.id);
+          if (a) openRescheduleModal(a);
+        });
+      });
+    }
+
+    // ─── Cancel Modal ─────────────────────────────────────────────────
+    let cancellingId = null;
+
+    function openCancelModal(appt) {
+      cancellingId = appt.id;
+      const client = allClients.find(c => c.id === appt.client_id);
+      const pet = allPets.find(p => p.id === appt.pet_id);
+      document.getElementById('cancelApptInfo').textContent = `${client?.full_name || 'Cliente'} — ${pet?.name || 'Mascota'} | ${appt.date} ${appt.time}`;
+      document.getElementById('cancelReason').value = '';
+      const m = document.getElementById('cancelModal');
+      m.classList.remove('hidden'); m.classList.add('flex');
+    }
+
+    function closeCancelModal() {
+      cancellingId = null;
+      document.getElementById('cancelModal').classList.add('hidden');
+      document.getElementById('cancelModal').classList.remove('flex');
+    }
+
+    document.getElementById('cancelModalClose').addEventListener('click', closeCancelModal);
+    document.getElementById('cancelCancelBtn').addEventListener('click', closeCancelModal);
+    document.getElementById('cancelModal').addEventListener('click', (e) => { if (e.target === e.currentTarget) closeCancelModal(); });
+
+    document.getElementById('confirmCancelBtn').addEventListener('click', async () => {
+      const reason = document.getElementById('cancelReason').value.trim();
+      if (!reason) {
+        document.getElementById('cancelReason').focus();
+        document.getElementById('cancelReason').classList.add('border-red-400');
+        setTimeout(() => document.getElementById('cancelReason').classList.remove('border-red-400'), 2000);
+        return;
+      }
+      if (!cancellingId) return;
+
+      const btn = document.getElementById('confirmCancelBtn');
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Cancelando...';
+
+      const result = await updateAppointment(cancellingId, { status: 'cancelled', cancellationReason: reason });
+      btn.disabled = false;
+      btn.innerHTML = '<i class="fas fa-times-circle"></i> Confirmar Cancelación';
+
+      if (!result.success) {
+        alert('Error: ' + (result.message || 'No se pudo cancelar la cita'));
+        return;
+      }
+      closeCancelModal();
+      fetchData();
+    });
+
+    // ─── Reschedule Request Modal ─────────────────────────────────────
+    let reschedulingId = null;
+
+    function openRescheduleModal(appt) {
+      reschedulingId = appt.id;
+      const client = allClients.find(c => c.id === appt.client_id);
+      const pet = allPets.find(p => p.id === appt.pet_id);
+      document.getElementById('rescheduleApptInfo').textContent = `${client?.full_name || 'Cliente'} — ${pet?.name || 'Mascota'} | ${appt.date} ${appt.time}`;
+      document.getElementById('rescheduleReason').value = appt.vet_reschedule_request || '';
+      const m = document.getElementById('rescheduleModal');
+      m.classList.remove('hidden'); m.classList.add('flex');
+    }
+
+    function closeRescheduleModal() {
+      reschedulingId = null;
+      document.getElementById('rescheduleModal').classList.add('hidden');
+      document.getElementById('rescheduleModal').classList.remove('flex');
+    }
+
+    document.getElementById('rescheduleModalClose').addEventListener('click', closeRescheduleModal);
+    document.getElementById('cancelRescheduleBtn').addEventListener('click', closeRescheduleModal);
+    document.getElementById('rescheduleModal').addEventListener('click', (e) => { if (e.target === e.currentTarget) closeRescheduleModal(); });
+
+    document.getElementById('confirmRescheduleBtn').addEventListener('click', async () => {
+      const reason = document.getElementById('rescheduleReason').value.trim();
+      if (!reason) {
+        document.getElementById('rescheduleReason').focus();
+        document.getElementById('rescheduleReason').classList.add('border-amber-400');
+        setTimeout(() => document.getElementById('rescheduleReason').classList.remove('border-amber-400'), 2000);
+        return;
+      }
+      if (!reschedulingId) return;
+
+      const btn = document.getElementById('confirmRescheduleBtn');
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Enviando...';
+
+      const result = await updateAppointment(reschedulingId, { vetRescheduleRequest: reason });
+      btn.disabled = false;
+      btn.innerHTML = '<i class="fas fa-paper-plane"></i> Enviar Solicitud';
+
+      if (!result.success) {
+        alert('Error: ' + (result.message || 'No se pudo enviar la solicitud'));
+        return;
+      }
+      closeRescheduleModal();
+      fetchData();
+    });
+
+    // ─── Filter ───────────────────────────────────────────────────────
+    document.getElementById('filterStatus').addEventListener('change', render);
+
+    init();
+  </script>
+</DashboardLayout>

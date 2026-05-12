@@ -1,0 +1,91 @@
+---
+// Header.astro - Componente de encabezado
+---
+
+<header class="mb-8" role="banner">
+  <div class="card p-6 rounded-xl shadow-lg flex items-center justify-between flex-wrap gap-4">
+    <div class="flex items-center gap-4">
+      <div class="bg-gradient-to-br from-indigo-500 to-purple-600 p-4 rounded-2xl shadow-lg">
+        <i class="fas fa-paw text-3xl text-white" aria-hidden="true"></i>
+      </div>
+      <div>
+        <h1 class="text-3xl font-bold text-gradient">VetCare</h1>
+        <p class="text-sm" style="color: var(--text-secondary);">Sistema de Gestión Veterinaria</p>
+      </div>
+    </div>
+    
+    <div class="flex items-center gap-3">
+      <!-- Theme Toggle -->
+      <button 
+        id="themeToggle" 
+        class="p-3 rounded-lg transition-all hover:scale-110"
+        style="background: var(--bg-tertiary);"
+        aria-label="Cambiar tema"
+        title="Cambiar tema">
+        <i class="fas fa-moon text-xl" style="color: var(--text-primary);" aria-hidden="true"></i>
+      </button>
+      
+      <!-- User Session -->
+      <div id="userSession" class="hidden">
+        <div class="flex items-center gap-3 flex-wrap">
+          <div class="flex items-center gap-2 px-4 py-2 rounded-lg" style="background: var(--bg-tertiary);">
+            <i class="fas fa-user-circle text-xl" style="color: var(--color-primary);" aria-hidden="true"></i>
+            <span id="userName" class="font-semibold"></span>
+          </div>
+          <button 
+            id="logoutBtn" 
+            class="btn btn-danger"
+            aria-label="Cerrar sesión">
+            <i class="fas fa-sign-out-alt" aria-hidden="true"></i>
+            <span>Cerrar Sesión</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<script>
+  // Theme management — uses localStorage directly (no API needed for theme)
+  const Theme = {
+    current: localStorage.getItem('vetcare_theme') || 'light',
+
+    init() {
+      this.apply(this.current);
+      const toggle = document.getElementById('themeToggle');
+      if (toggle) {
+        toggle.addEventListener('click', () => this.toggle());
+      }
+    },
+
+    apply(theme) {
+      document.documentElement.setAttribute('data-theme', theme);
+      const icon = document.querySelector('#themeToggle i');
+      if (icon) {
+        if (theme === 'dark') {
+          icon.classList.remove('fa-moon');
+          icon.classList.add('fa-sun');
+        } else {
+          icon.classList.remove('fa-sun');
+          icon.classList.add('fa-moon');
+        }
+      }
+    },
+
+    toggle() {
+      this.current = this.current === 'light' ? 'dark' : 'light';
+      this.apply(this.current);
+      localStorage.setItem('vetcare_theme', this.current);
+    }
+  };
+
+  // Initialize theme on load
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => Theme.init());
+  } else {
+    Theme.init();
+  }
+
+  // Export for use in main app
+  window.Theme = Theme;
+</script>

@@ -1,0 +1,69 @@
+---
+// AuthSection.astro - Sección de autenticación
+---
+
+<section id="authSection" class="max-w-5xl mx-auto" role="region" aria-label="Autenticación">
+  <div class="card p-8 rounded-2xl shadow-xl">
+    <div class="grid md:grid-cols-2 gap-8 divide-x-0 md:divide-x" style="divide-color: var(--border-color);">
+      <!-- Login Form -->
+      <div class="md:pr-8">
+        <div class="text-center mb-6">
+          <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 mb-4">
+            <i class="fas fa-sign-in-alt text-2xl text-white" aria-hidden="true"></i>
+          </div>
+          <h2 class="text-2xl font-bold" style="color: var(--text-primary);">Iniciar Sesión</h2>
+          <p class="text-sm mt-2" style="color: var(--text-secondary);">Accede a tu cuenta existente</p>
+        </div>
+        
+        <form id="loginForm" class="space-y-4">
+          <div>
+            <label for="loginCliente" class="block text-sm font-medium mb-2">
+              <i class="fas fa-user mr-2" aria-hidden="true"></i>Nombre del Cliente
+            </label>
+            <input 
+              type="text" 
+              id="loginCliente" 
+              required 
+              autocomplete="username"
+              placeholder="Ingrese su nombre"
+              aria-required="true">
+          </div>
+          <button type="submit" class="w-full btn btn-primary">
+            <i class="fas fa-sign-in-alt" aria-hidden="true"></i>
+            Iniciar Sesión
+          </button>
+        </form>
+      </div>
+
+      <!-- Register Form -->
+      <div class="md:pl-8 pt-8 md:pt-0">
+        <div class="text-center mb-6">
+          <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-gradient-to-br from-green-500 to-emerald-600 mb-4">
+            <i class="fas fa-user-plus text-2xl text-white" aria-hidden="true"></i>
+          </div>
+          <h2 class="text-2xl font-bold" style="color: var(--text-primary);">Registrar Cliente</h2>
+          <p class="text-sm mt-2" style="color: var(--text-secondary);">Crea una cuenta nueva</p>
+        </div>
+        
+        <form id="registerForm" class="space-y-4">
+          <div>
+            <label for="registerCliente" class="block text-sm font-medium mb-2">
+              <i class="fas fa-user mr-2" aria-hidden="true"></i>Nombre del Cliente
+            </label>
+            <input 
+              type="text" 
+              id="registerCliente" 
+              required 
+              autocomplete="name"
+              placeholder="Ingrese su nombre completo"
+              aria-required="true">
+          </div>
+          <button type="submit" class="w-full btn btn-success">
+            <i class="fas fa-user-plus" aria-hidden="true"></i>
+            Registrar Cliente
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+</section>

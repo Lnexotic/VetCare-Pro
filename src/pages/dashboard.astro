@@ -1,0 +1,130 @@
+---
+// Dashboard Page
+import DashboardLayout from '../layouts/DashboardLayout.astro';
+---
+
+<DashboardLayout title="Dashboard" activePage="dashboard">
+  <h1 class="text-3xl font-bold text-gray-800 mb-6">Dashboard</h1>
+  
+  <!-- Stats Grid -->
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+    <div class="bg-gradient-to-br from-blue-500 to-blue-600 text-white rounded-xl p-6 shadow-lg">
+      <div class="flex items-center justify-between mb-2">
+        <i class="fas fa-users text-3xl opacity-80"></i>
+        <span class="text-xs bg-white bg-opacity-20 px-2 py-1 rounded">Total</span>
+      </div>
+      <div class="text-3xl font-bold" id="statClients">0</div>
+      <div class="text-sm opacity-90">Clientes</div>
+    </div>
+
+    <div class="bg-gradient-to-br from-green-500 to-green-600 text-white rounded-xl p-6 shadow-lg">
+      <div class="flex items-center justify-between mb-2">
+        <i class="fas fa-paw text-3xl opacity-80"></i>
+        <span class="text-xs bg-white bg-opacity-20 px-2 py-1 rounded">Total</span>
+      </div>
+      <div class="text-3xl font-bold" id="statPets">0</div>
+      <div class="text-sm opacity-90">Mascotas</div>
+    </div>
+
+    <div class="bg-gradient-to-br from-purple-500 to-purple-600 text-white rounded-xl p-6 shadow-lg">
+      <div class="flex items-center justify-between mb-2">
+        <i class="fas fa-calendar-check text-3xl opacity-80"></i>
+        <span class="text-xs bg-white bg-opacity-20 px-2 py-1 rounded">Hoy</span>
+      </div>
+      <div class="text-3xl font-bold" id="statAppointmentsToday">0</div>
+      <div class="text-sm opacity-90">Citas</div>
+    </div>
+
+    <div class="bg-gradient-to-br from-orange-500 to-orange-600 text-white rounded-xl p-6 shadow-lg">
+      <div class="flex items-center justify-between mb-2">
+        <i class="fas fa-user-md text-3xl opacity-80"></i>
+        <span class="text-xs bg-white bg-opacity-20 px-2 py-1 rounded">Activos</span>
+      </div>
+      <div class="text-3xl font-bold" id="statVeterinarians">0</div>
+      <div class="text-sm opacity-90">Veterinarios</div>
+    </div>
+  </div>
+
+  <!-- Today's Appointments -->
+  <div class="bg-white rounded-xl shadow-lg p-6">
+    <h2 class="text-xl font-bold text-gray-800 mb-4 flex items-center gap-2">
+      <i class="fas fa-calendar-day text-purple-600"></i>
+      Citas de Hoy
+    </h2>
+    <div id="todayAppointments" class="space-y-3">
+      <p class="text-gray-500 text-center py-8">Cargando...</p>
+    </div>
+  </div>
+
+  <script>
+    import { loadSession, loadClients, loadPets, loadAppointments, loadVeterinarians } from '../lib/storage.js';
+
+    const session = loadSession();
+
+    // Redirect vet to their dedicated panel
+    if (session?.role === 'veterinarian') {
+      window.location.href = '/vet-panel';
+    }
+
+    async function loadStats() {
+      const [clientsRes, petsRes, apptsRes, vets] = await Promise.all([
+        loadClients({ limit: 1 }),
+        loadPets({ limit: 1 }),
+        loadAppointments(),
+        loadVeterinarians(),
+      ]);
+
+      const today = new Date().toISOString().split('T')[0];
+      const appointments = Array.isArray(apptsRes) ? apptsRes : (apptsRes.data || []);
+
+      let filtered = appointments;
+      if (session?.role === 'veterinarian') {
+        const vet = vets.find(v => v.user_id === session.id);
+        if (vet) filtered = appointments.filter(a => a.vet_id === vet.id);
+      }
+
+      const todayAppts = filtered.filter(a => a.date === today);
+
+      document.getElementById('statClients').textContent = clientsRes.total ?? 0;
+      document.getElementById('statPets').textContent = petsRes.total ?? 0;
+      document.getElementById('statAppointmentsToday').textContent = todayAppts.length;
+      document.getElementById('statVeterinarians').textContent = vets.length;
+
+      const [allC, allP] = await Promise.all([
+        loadClients({ limit: 9999 }),
+        loadPets({ limit: 9999 }),
+      ]);
+      renderTodayAppointments(todayAppts, allC.data || [], allP.data || [], vets);
+    }
+
+    function renderTodayAppointments(appointments, clients, pets, vets) {
+      const container = document.getElementById('todayAppointments');
+      if (appointments.length === 0) {
+        container.innerHTML = '<p class="text-gray-500 text-center py-8">No hay citas programadas para hoy</p>';
+        return;
+      }
+      const statusColors = { pending: 'bg-yellow-100 text-yellow-800', confirmed: 'bg-blue-100 text-blue-800', completed: 'bg-green-100 text-green-800', cancelled: 'bg-red-100 text-red-800' };
+      const statusText = { pending: 'Pendiente', confirmed: 'Confirmada', completed: 'Completada', cancelled: 'Cancelada' };
+
+      container.innerHTML = appointments.map(appt => {
+        const client = clients.find(c => c.id === appt.client_id);
+        const pet    = pets.find(p => p.id === appt.pet_id);
+        const vet    = vets.find(v => v.id === appt.vet_id);
+        return `
+          <div class="flex items-center justify-between p-4 bg-gray-50 rounded-lg hover:bg-gray-100 transition">
+            <div class="flex-1">
+              <div class="font-semibold text-gray-800">${client?.full_name || 'Cliente'} - ${pet?.name || 'Mascota'}</div>
+              <div class="text-sm text-gray-600">
+                <i class="fas fa-user-md mr-1"></i>${vet?.fullName || 'Vet'}
+                <span class="mx-2">•</span>
+                <i class="fas fa-clock mr-1"></i>${appt.time || ''}
+              </div>
+            </div>
+            <span class="px-3 py-1 rounded-full text-xs font-semibold ${statusColors[appt.status]}">${statusText[appt.status]}</span>
+          </div>`;
+      }).join('');
+    }
+
+    loadStats();
+  </script>
+</DashboardLayout>
